@@ -98,6 +98,10 @@ class QrCodeScannerFragment : GenericFragment() {
         viewModel.onErrorEvent.observe(viewLifecycleOwner) {
             it.consume {
                 // Core has restarted but something went wrong, restart video capture
+                // Abratel: our own message is displayed here, drop the one kept for main activity
+                coreContext.showRedToastEvent.value?.consume {
+                    Log.i("$TAG Dropped generic provisioning failure message")
+                }
                 enableQrCodeVideoScanner()
             }
         }

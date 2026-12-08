@@ -65,6 +65,7 @@ class CoreContext
     constructor(val context: Context) : HandlerThread("Core Thread") {
     companion object {
         private const val TAG = "[Core Context]"
+        private const val ABRATEL_LOGCAT_TAG = "AbratelSoftphone"
     }
 
     lateinit var core: Core
@@ -274,12 +275,33 @@ class CoreContext
         }
 
         @WorkerThread
+        override fun onAccountRegistrationStateChanged(
+            core: Core,
+            account: Account,
+            state: RegistrationState?,
+            message: String
+        ) {
+            // Abratel: always visible in logcat (SDK logs aren't in release builds), used by the emulator test
+            android.util.Log.i(ABRATEL_LOGCAT_TAG, "registration state [$state]")
+        }
+
+        @WorkerThread
         override fun onConfiguringStatus(
             core: Core,
             status: ConfiguringState?,
             message: String?
         ) {
             Log.i("$TAG Configuring state changed [$status], message is [$message]")
+            if (status == ConfiguringState.Successful || status == ConfiguringState.Failed) {
+                // Abratel: provisioning links are one-time, never keep them to prevent the SDK
+                // from fetching them again at each start (accounts already stored in config are kept)
+                android.util.Log.i(ABRATEL_LOGCAT_TAG, "provisioning state [$status]")
+                if (!core.provisioningUri.isNullOrEmpty()) {
+                    Log.i("$TAG Clearing one-time remote provisioning URI")
+                    core.provisioningUri = null
+                }
+            }
+
             if (status == ConfiguringState.Successful) {
                 val accounts = core.accountList
                 if (core.defaultAccount == null && accounts.isNotEmpty()) {
@@ -307,7 +329,7 @@ class CoreContext
                 showRedToastEvent.postValue(
                     Event(
                         Pair(
-                            org.linphone.R.string.remote_provisioning_config_failed_toast,
+                            org.linphone.R.string.abratel_qr_code_expired_or_invalid,
                             org.linphone.R.drawable.warning_circle
                         )
                     )

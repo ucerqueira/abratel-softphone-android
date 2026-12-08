@@ -26,6 +26,7 @@ import android.view.ViewGroup
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.UiThread
+import androidx.annotation.WorkerThread
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -37,6 +38,9 @@ import kotlin.math.max
 import org.linphone.LinphoneApplication.Companion.coreContext
 import org.linphone.R
 import org.linphone.compatibility.Compatibility
+import org.linphone.core.Core
+import org.linphone.core.CoreListenerStub
+import org.linphone.core.GlobalState
 import org.linphone.core.tools.Log
 import org.linphone.databinding.AssistantActivityBinding
 import org.linphone.ui.GenericActivity
@@ -49,6 +53,21 @@ class AssistantActivity : GenericActivity() {
         private const val TAG = "[Assistant Activity]"
 
         const val SKIP_LANDING_EXTRA = "SkipLandingIfAtLeastAnAccount"
+
+        // Abratel: assistant was started because no account exists, leave it as soon as one does
+        const val NO_ACCOUNT_EXTRA = "AbratelNoAccount"
+    }
+
+    private var coreListenerAdded = false
+
+    private val coreListener = object : CoreListenerStub() {
+        @WorkerThread
+        override fun onGlobalStateChanged(core: Core, state: GlobalState?, message: String) {
+            // Remote provisioning (QR code or linphone-config: link) restarts the Core
+            if (state == GlobalState.On && core.accountList.isNotEmpty()) {
+                leaveAssistant()
+            }
+        }
     }
 
     private lateinit var binding: AssistantActivityBinding
@@ -82,7 +101,18 @@ class AssistantActivity : GenericActivity() {
             WindowInsetsCompat.CONSUMED
         }
 
+        val startedWithoutAccount = intent.getBooleanExtra(NO_ACCOUNT_EXTRA, false)
         coreContext.postOnCoreThread { core ->
+            if (startedWithoutAccount) {
+                core.addListener(coreListener)
+                coreListenerAdded = true
+                if (core.globalState == GlobalState.On && core.accountList.isNotEmpty()) {
+                    Log.i("$TAG An account was configured while assistant was starting, leaving it")
+                    leaveAssistant()
+                    return@postOnCoreThread
+                }
+            }
+
             if (core.accountList.isEmpty()) {
                 Log.i("$TAG No account configured, disabling back gesture")
                 coreContext.postOnMainThread {
@@ -128,6 +158,26 @@ class AssistantActivity : GenericActivity() {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        coreContext.postOnCoreThread { core ->
+            if (coreListenerAdded) {
+                core.removeListener(coreListener)
+                coreListenerAdded = false
+            }
+        }
+        super.onDestroy()
+    }
+
+    @WorkerThread
+    private fun leaveAssistant() {
+        coreContext.postOnMainThread {
+            if (!isFinishing && !isDestroyed) {
+                Log.i("$TAG At least one account is now configured, leaving assistant")
+                finish()
             }
         }
     }

@@ -38,7 +38,20 @@ class QrCodeViewModel
     constructor() : GenericViewModel() {
     companion object {
         private const val TAG = "[Qr Code Scanner ViewModel]"
+
+        // Abratel: do not fetch again right away a link that just failed
+        private const val FAILED_URL_COOLDOWN_MS = 10000L
     }
+
+    private var provisioningInProgress = false
+
+    private var provisioningFailed = false
+
+    private var lastUrl = ""
+
+    private var lastFailedUrl = ""
+
+    private var lastFailureTimestamp = 0L
 
     val remoteProvisioningSuccessfulEvent = MutableLiveData<Event<Boolean>>()
 
@@ -50,19 +63,26 @@ class QrCodeViewModel
             Log.i("$TAG Configuring state is [$status]")
             if (status == ConfiguringState.Failed) {
                 Log.e("$TAG Failure applying remote provisioning: $message")
-                showRedToast(R.string.remote_provisioning_config_failed_toast, R.drawable.warning_circle)
-                onErrorEvent.postValue(Event(true))
+                // Abratel: wait for the Core to be ON again before restarting the scanner
+                provisioningFailed = true
             }
         }
 
         @WorkerThread
         override fun onGlobalStateChanged(core: Core, state: GlobalState?, message: String) {
             if (state == GlobalState.On) {
-                if (core.accountList.isEmpty()) {
-                    Log.w("$TAG Provisioning was successful but no account has been configured yet, staying in assistant")
-                    // Remote provisioning didn't contain any account
-                    // and there wasn't at least one configured before either
-                    remoteProvisioningSuccessfulEvent.postValue(Event(false))
+                if (!provisioningInProgress) return
+                provisioningInProgress = false
+
+                if (provisioningFailed || core.accountList.isEmpty()) {
+                    // Abratel: link expired/already used/unreachable or without any account in it,
+                    // stay in QR code scanner and tell user to get a new one
+                    Log.w("$TAG Provisioning failed or no account has been configured, staying in QR code scanner")
+                    provisioningFailed = false
+                    lastFailedUrl = lastUrl
+                    lastFailureTimestamp = System.currentTimeMillis()
+                    showRedToast(R.string.abratel_qr_code_expired_or_invalid, R.drawable.warning_circle)
+                    onErrorEvent.postValue(Event(true))
                 } else {
                     Log.i("$TAG At least an account exists in Core, leaving assistant")
                     remoteProvisioningSuccessfulEvent.postValue(Event(true))
@@ -82,6 +102,18 @@ class QrCodeViewModel
                     showRedToast(R.string.assistant_qr_code_invalid_toast, R.drawable.warning_circle)
                     return
                 }
+
+                if (provisioningInProgress) {
+                    Log.w("$TAG Provisioning already in progress, ignoring QR code")
+                    return
+                }
+                val sinceLastFailure = System.currentTimeMillis() - lastFailureTimestamp
+                if (url == lastFailedUrl && sinceLastFailure < FAILED_URL_COOLDOWN_MS) {
+                    return
+                }
+                provisioningInProgress = true
+                provisioningFailed = false
+                lastUrl = url
 
                 Log.i(
                     "$TAG Setting QR code URL [$url], restarting the Core outside of iterate() loop to apply configuration changes"

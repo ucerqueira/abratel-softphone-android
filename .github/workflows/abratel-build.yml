@@ -6,6 +6,11 @@ on:
     branches: [abratel]
     tags: ['abratel-v*']
   workflow_dispatch:
+    inputs:
+      prov_url:
+        description: 'Link de provisionamento (uso único) para testar o registro no emulador. Vazio = só abre o app.'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -73,6 +78,19 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Link de provisionamento (oculto nos logs)
+        id: prov
+        env:
+          PROV_URL_IN: ${{ inputs.prov_url }}
+        run: |
+          if [ -n "$PROV_URL_IN" ]; then
+            echo "::add-mask::$PROV_URL_IN"
+            echo "::add-mask::${PROV_URL_IN##*/}"
+            echo "PROV_URL=$PROV_URL_IN" >> "$GITHUB_ENV"
+            echo "Teste de provisionamento: sim"
+          else
+            echo "Teste de provisionamento: não"
+          fi
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

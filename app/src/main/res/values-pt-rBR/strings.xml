@@ -877,4 +877,5 @@
     <string name="abratel_transfer_title">Transferir</string>
     <string name="abratel_transfer_hint">Ramal de destino</string>
     <string name="abratel_transfer_send">Enviar</string>
+    <string name="abratel_qr_code_expired_or_invalid">QR code vencido ou inválido. Gere um novo no portal.</string>
 </resources>

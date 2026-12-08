@@ -418,7 +418,9 @@ class MainActivity : GenericActivity() {
                 Log.w("$TAG No account found, showing Assistant activity")
                 coreContext.postOnMainThread {
                     try {
-                        startActivity(Intent(this, AssistantActivity::class.java))
+                        val assistantIntent = Intent(this, AssistantActivity::class.java)
+                        assistantIntent.putExtra(AssistantActivity.NO_ACCOUNT_EXTRA, true)
+                        startActivity(assistantIntent)
                     } catch (ise: IllegalStateException) {
                         Log.e("$TAG Can't start activity: $ise")
                     }

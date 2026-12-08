@@ -1082,4 +1082,5 @@
     <string name="abratel_transfer_title">Transfer</string>
     <string name="abratel_transfer_hint">Destination extension</string>
     <string name="abratel_transfer_send">Send</string>
+    <string name="abratel_qr_code_expired_or_invalid">QR code expired or invalid. Generate a new one in the portal.</string>
 </resources>
