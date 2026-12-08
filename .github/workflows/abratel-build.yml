@@ -89,3 +89,4 @@ jobs:
           path: |
             logcat*.txt
             tela*.png
+            tela*.xml

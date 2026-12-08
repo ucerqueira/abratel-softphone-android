@@ -868,4 +868,13 @@
     <string name="assistant_dialog_phone_number_validation_not_available_title">Validação de número telefônico indisponível</string>
     <string name="assistant_dialog_phone_number_validation_not_available_register_button_label">Registre com um e-mail</string>
     <string name="call_action_stop_record_call">Parar de gravar</string>
+
+    <!-- Abratel -->
+    <string name="abratel_assistant_title">Configurar ramal</string>
+    <string name="abratel_assistant_intro">Leia o QR code que você recebeu para configurar seu ramal automaticamente.</string>
+    <string name="abratel_assistant_scan_qr_code">Ler QR code</string>
+    <string name="abratel_assistant_manual_sip_account">Configurar manualmente (avançado)</string>
+    <string name="abratel_transfer_title">Transferir</string>
+    <string name="abratel_transfer_hint">Ramal de destino</string>
+    <string name="abratel_transfer_send">Enviar</string>
 </resources>

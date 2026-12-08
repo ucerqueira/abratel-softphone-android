@@ -139,8 +139,9 @@ class StartCallFragment : GenericAddressPickerFragment() {
             it.consume {
                 // Post on main thread to allow for main activity to be resumed
                 coreContext.postOnMainThread {
-                    Log.i("$TAG Going back")
-                    goBack()
+                    // Abratel: the dialer is the landing screen, stay on it ready for the next call
+                    Log.i("$TAG Call started, clearing dialer")
+                    binding.searchBar.setText("")
                 }
             }
         }

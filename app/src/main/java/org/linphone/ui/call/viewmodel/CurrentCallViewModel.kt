@@ -927,6 +927,21 @@ class CurrentCallViewModel
         showNumpadBottomSheetEvent.value = Event(true)
     }
 
+    // Abratel: sends a DTMF sequence on the current call (used for PBX feature codes such as *2 transfer)
+    @UiThread
+    fun sendDtmfSequence(digits: String) {
+        if (digits.isEmpty()) return
+        coreContext.postOnCoreThread {
+            if (::currentCall.isInitialized) {
+                Log.i("$TAG Sending DTMF sequence [$digits]")
+                val result = currentCall.sendDtmfs(digits)
+                if (result != 0) {
+                    Log.e("$TAG Failed to send DTMF sequence [$digits], result is [$result]")
+                }
+            }
+        }
+    }
+
     @UiThread
     fun createConversation() {
         if (::currentCall.isInitialized) {

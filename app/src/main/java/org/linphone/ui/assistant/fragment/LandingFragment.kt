@@ -103,10 +103,9 @@ class LandingFragment : GenericFragment() {
         }
 
         binding.setThirdPartySipAccountLoginClickListener {
-            if (viewModel.conditionsAndPrivacyPolicyAccepted) {
-                goToLoginThirdPartySipAccountFragment(false)
-            } else {
-                showAcceptConditionsAndPrivacyDialog(goToThirdPartySipAccountLogin = true)
+            // Abratel: go directly to the manual SIP account form (no linphone.org terms nor warning)
+            if (findNavController().currentDestination?.id == R.id.landingFragment) {
+                findNavController().navigate(R.id.thirdPartySipAccountLoginFragment)
             }
         }
 

@@ -1073,4 +1073,13 @@
         <item>50e603d333c6049a37bd751375d08f3bd0abebd33facd30bd17b64b89658b421,
             com.google.android.apps.automotive.templates.host</item>
         </string-array>
+
+    <!-- Abratel -->
+    <string name="abratel_assistant_title">Set up your extension</string>
+    <string name="abratel_assistant_intro">Scan the QR code you received to set up your extension automatically.</string>
+    <string name="abratel_assistant_scan_qr_code">Scan QR code</string>
+    <string name="abratel_assistant_manual_sip_account">Set up manually (advanced)</string>
+    <string name="abratel_transfer_title">Transfer</string>
+    <string name="abratel_transfer_hint">Destination extension</string>
+    <string name="abratel_transfer_send">Send</string>
 </resources>

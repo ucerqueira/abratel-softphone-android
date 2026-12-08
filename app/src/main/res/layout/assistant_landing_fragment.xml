@@ -61,7 +61,7 @@
                     android:id="@+id/title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/assistant_account_login"
+                    android:text="@string/abratel_assistant_title"
                     android:textColor="?attr/color_text"
                     app:layout_constraintTop_toTopOf="@id/back"
                     app:layout_constraintBottom_toBottomOf="@id/back"
@@ -88,8 +88,26 @@
                     app:layout_constraintBottom_toBottomOf="@id/title"/>
 
                 <androidx.appcompat.widget.AppCompatTextView
+                    style="@style/default_text_style"
+                    android:id="@+id/abratel_intro"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="48dp"
+                    android:layout_marginStart="24dp"
+                    android:layout_marginEnd="24dp"
+                    android:gravity="center"
+                    android:text="@string/abratel_assistant_intro"
+                    android:textSize="16sp"
+                    android:textColor="?attr/color_main2_700"
+                    app:layout_constraintWidth_max="@dimen/text_input_max_width"
+                    app:layout_constraintTop_toBottomOf="@id/title"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"/>
+
+                <androidx.appcompat.widget.AppCompatTextView
                     style="@style/header_style"
                     android:id="@+id/sip_identity_label"
+                    android:visibility="gone"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="18dp"
@@ -102,6 +120,7 @@
                 <androidx.appcompat.widget.AppCompatEditText
                     style="@style/default_text_style"
                     android:id="@+id/sip_identity"
+                    android:visibility="gone"
                     android:layout_width="0dp"
                     android:layout_height="50dp"
                     android:layout_marginStart="16dp"
@@ -122,6 +141,7 @@
                 <androidx.appcompat.widget.AppCompatTextView
                     style="@style/header_style"
                     android:id="@+id/password_label"
+                    android:visibility="gone"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="16dp"
@@ -135,6 +155,7 @@
                 <androidx.appcompat.widget.AppCompatEditText
                     style="@style/default_text_style"
                     android:id="@+id/password"
+                    android:visibility="gone"
                     android:layout_width="0dp"
                     android:layout_height="50dp"
                     android:layout_marginStart="16dp"
@@ -154,6 +175,7 @@
 
                 <ImageView
                     android:id="@+id/eye"
+                    android:visibility="gone"
                     android:onClick="@{() -> viewModel.toggleShowPassword()}"
                     android:layout_width="@dimen/icon_size"
                     android:layout_height="0dp"
@@ -169,6 +191,7 @@
                 <androidx.appcompat.widget.AppCompatTextView
                     style="@style/primary_button_label_style"
                     android:id="@+id/login"
+                    android:visibility="gone"
                     android:onClick="@{() -> viewModel.login()}"
                     android:enabled="@{viewModel.loginEnabled &amp;&amp; !viewModel.registrationInProgress, default=false}"
                     android:layout_width="0dp"
@@ -185,6 +208,7 @@
                 <androidx.appcompat.widget.AppCompatTextView
                     style="@style/default_text_style_600"
                     android:id="@+id/forgotten_password"
+                    android:visibility="gone"
                     android:onClick="@{forgottenPasswordClickListener}"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -204,6 +228,7 @@
                 <androidx.appcompat.widget.AppCompatTextView
                     style="@style/default_text_style"
                     android:id="@+id/or"
+                    android:visibility="gone"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="28dp"
@@ -219,6 +244,7 @@
                 <View
                     android:layout_width="0dp"
                     android:layout_height="1dp"
+                    android:visibility="gone"
                     android:layout_marginStart="16dp"
                     android:background="?attr/color_main2_200"
                     app:layout_constraintStart_toStartOf="parent"
@@ -229,6 +255,7 @@
                 <View
                     android:layout_width="0dp"
                     android:layout_height="1dp"
+                    android:visibility="gone"
                     android:layout_marginEnd="16dp"
                     android:background="?attr/color_main2_200"
                     app:layout_constraintStart_toEndOf="@id/or"
@@ -237,36 +264,40 @@
                     app:layout_constraintBottom_toBottomOf="@id/or"/>
 
                 <androidx.appcompat.widget.AppCompatTextView
-                    style="@style/secondary_button_label_style"
+                    style="@style/primary_button_label_style"
                     android:id="@+id/scan_qr_code"
                     android:onClick="@{qrCodeClickListener}"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="22dp"
+                    android:layout_marginTop="32dp"
                     android:layout_marginStart="16dp"
                     android:layout_marginEnd="16dp"
-                    android:text="@string/assistant_scan_qr_code"
+                    android:text="@string/abratel_assistant_scan_qr_code"
                     android:drawableStart="@drawable/qr_code"
                     android:drawablePadding="8dp"
                     android:visibility="@{viewModel.hideScanQrCode ? View.GONE : View.VISIBLE}"
-                    app:drawableTint="@color/secondary_button_label_color"
+                    app:drawableTint="@color/primary_button_label_color"
                     app:layout_constraintWidth_max="@dimen/button_max_width"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/or" />
+                    app:layout_constraintTop_toBottomOf="@id/abratel_intro" />
 
                 <androidx.appcompat.widget.AppCompatTextView
-                    style="@style/secondary_button_label_style"
+                    style="@style/default_text_style_600"
                     android:id="@+id/third_party_sip_account"
                     android:onClick="@{thirdPartySipAccountLoginClickListener}"
-                    android:layout_width="0dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:text="@string/assistant_login_third_party_sip_account"
+                    android:layout_marginTop="24dp"
+                    android:paddingTop="13dp"
+                    android:paddingBottom="13dp"
+                    android:paddingStart="20dp"
+                    android:paddingEnd="20dp"
+                    android:textSize="13sp"
+                    android:textColor="?attr/color_main2_500"
+                    android:background="@drawable/squircle_transparent_button_background"
+                    android:text="@string/abratel_assistant_manual_sip_account"
                     android:visibility="@{viewModel.hideThirdPartyAccount ? View.GONE : View.VISIBLE}"
-                    app:layout_constraintWidth_max="@dimen/button_max_width"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/scan_qr_code" />

@@ -53,4 +53,8 @@ lime_update_threshold=86400
 [alerts]
 alerts_enabled=1
 
+[ui]
+# Abratel: no linphone.org account creation in the assistant
+assistant_hide_create_account=1
+
 ## End of factory rc

@@ -400,6 +400,10 @@ class MainActivity : GenericActivity() {
         }
 
         coreContext.postOnCoreThread { core ->
+            // Abratel: no Linphone welcome pages, go straight to the assistant (QR code)
+            if (corePreferences.firstLaunch) {
+                corePreferences.firstLaunch = false
+            }
             if (corePreferences.firstLaunch) {
                 Log.i("$TAG First time Linphone 6.0 has been started, showing Welcome activity")
                 corePreferences.firstLaunch = false
@@ -517,6 +521,14 @@ class MainActivity : GenericActivity() {
                     return
                 } else {
                     viewModel.mainIntentHandled = true
+                }
+
+                // Abratel: app opens on the dialer (history stays below it in the back stack)
+                if (findNavController().currentDestination?.id == R.id.historyListFragment) {
+                    Log.i("$TAG Navigating to dialer as landing screen")
+                    findNavController().navigate(R.id.action_historyListFragment_to_startCallFragment)
+                    navigatedToDefaultFragment = true
+                    return
                 }
             }
 

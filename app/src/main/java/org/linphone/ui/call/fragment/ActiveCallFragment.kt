@@ -21,14 +21,23 @@ package org.linphone.ui.call.fragment
 
 import android.app.Dialog
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.view.animation.Animation
 import android.view.animation.AnimationUtils
+import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.UiThread
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.AppCompatEditText
 import androidx.constraintlayout.widget.ConstraintSet
 import androidx.core.view.doOnLayout
 import androidx.lifecycle.ViewModelProvider
@@ -56,6 +65,10 @@ import org.linphone.utils.startAnimatedDrawable
 class ActiveCallFragment : GenericCallFragment() {
     companion object {
         private const val TAG = "[Active Call Fragment]"
+
+        // Abratel: Asterisk attended transfer feature code (features.conf atxfer)
+        private const val DTMF_TRANSFER_FEATURE_CODE = "*2"
+        private const val DTMF_TRANSFER_AUTO_SEND_DELAY_MS = 3000L
     }
 
     private lateinit var binding: CallActiveFragmentBinding
@@ -65,6 +78,8 @@ class ActiveCallFragment : GenericCallFragment() {
     private lateinit var callsViewModel: CallsViewModel
 
     private var zrtpSasDialog: Dialog? = null
+
+    private var dtmfTransferDialog: Dialog? = null
 
     private val actionsBottomSheetCallback = object : BottomSheetBehavior.BottomSheetCallback() {
         override fun onStateChanged(bottomSheet: View, newState: Int) {
@@ -167,7 +182,8 @@ class ActiveCallFragment : GenericCallFragment() {
         binding.numpadModel = callViewModel.numpadModel
 
         val actionsBottomSheetBehavior = BottomSheetBehavior.from(binding.bottomBar.root)
-        actionsBottomSheetBehavior.state = BottomSheetBehavior.STATE_COLLAPSED
+        // Abratel: extra actions (Transfer, etc.) are visible by default
+        actionsBottomSheetBehavior.state = BottomSheetBehavior.STATE_EXPANDED
         actionsBottomSheetBehavior.addBottomSheetCallback(actionsBottomSheetCallback)
 
         val numpadBottomSheetBehavior = BottomSheetBehavior.from(binding.callNumpad.root)
@@ -188,12 +204,19 @@ class ActiveCallFragment : GenericCallFragment() {
             (requireActivity() as CallActivity).goToMainActivity()
         }
 
+        // Abratel: Transfer button does a PBX (Asterisk) attended transfer using DTMF feature code,
+        // native SIP REFER transfer is still available with a long press on the button
         binding.setTransferCallClickListener {
+            showDtmfTransferDialog()
+        }
+
+        binding.bottomBar.transfer.setOnLongClickListener {
             if (findNavController().currentDestination?.id == R.id.activeCallFragment) {
                 val action =
                     ActiveCallFragmentDirections.actionActiveCallFragmentToTransferCallFragment()
                 findNavController().navigate(action)
             }
+            true
         }
 
         binding.setNewCallClickListener {
@@ -413,10 +436,83 @@ class ActiveCallFragment : GenericCallFragment() {
     override fun onPause() {
         super.onPause()
 
+        dtmfTransferDialog?.dismiss()
+        dtmfTransferDialog = null
+
         zrtpSasDialog?.dismiss()
         zrtpSasDialog = null
 
         cleanVideoPreview(binding.localPreviewVideoSurface)
+    }
+
+    private fun showDtmfTransferDialog() {
+        if (dtmfTransferDialog != null) return
+
+        Log.i("$TAG Starting PBX transfer, sending feature code [$DTMF_TRANSFER_FEATURE_CODE]")
+        callViewModel.sendDtmfSequence(DTMF_TRANSFER_FEATURE_CODE)
+
+        val context = requireContext()
+        val handler = Handler(Looper.getMainLooper())
+        var sent = false
+        var dialog: AlertDialog? = null
+
+        val input = AppCompatEditText(context)
+        input.inputType = InputType.TYPE_CLASS_PHONE
+        input.hint = getString(R.string.abratel_transfer_hint)
+        input.maxLines = 1
+        input.textSize = 22f
+
+        val send = Runnable {
+            val digits = input.text?.toString().orEmpty().filter { it.isDigit() || it == '*' }
+            if (!sent && digits.isNotEmpty()) {
+                sent = true
+                Log.i("$TAG Sending transfer destination [$digits] using DTMFs")
+                callViewModel.sendDtmfSequence("$digits#")
+                dialog?.dismiss()
+            }
+        }
+
+        input.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) { }
+
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { }
+
+            override fun afterTextChanged(s: Editable?) {
+                handler.removeCallbacks(send)
+                val text = s?.toString().orEmpty()
+                if (text.contains('#')) {
+                    send.run()
+                } else if (text.isNotEmpty()) {
+                    // Automatically send destination if user stops typing
+                    handler.postDelayed(send, DTMF_TRANSFER_AUTO_SEND_DELAY_MS)
+                }
+            }
+        })
+
+        val margin = (20 * resources.displayMetrics.density).toInt()
+        val container = FrameLayout(context)
+        val params = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        params.setMargins(margin, margin / 2, margin, 0)
+        container.addView(input, params)
+
+        val alertDialog = AlertDialog.Builder(context)
+            .setTitle(R.string.abratel_transfer_title)
+            .setView(container)
+            .setPositiveButton(R.string.abratel_transfer_send) { _, _ -> send.run() }
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .setOnDismissListener {
+                handler.removeCallbacks(send)
+                dtmfTransferDialog = null
+            }
+            .create()
+        dialog = alertDialog
+        alertDialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+        dtmfTransferDialog = alertDialog
+        alertDialog.show()
+        input.requestFocus()
     }
 
     private fun updateHingeRelatedConstraints(feature: FoldingFeature) {
