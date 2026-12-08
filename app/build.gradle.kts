@@ -14,7 +14,7 @@ plugins {
     alias(libs.plugins.navigation)
 }
 
-val packageName = "org.linphone"
+val packageName = "br.com.abratel.softphone"
 val useDifferentPackageNameForDebugBuild = false
 
 val sdkPath = providers.gradleProperty("LinphoneSdkBuildDir").get()
@@ -113,7 +113,8 @@ android {
 
         ndk {
             //noinspection ChromeOsAbiSupport
-            abiFilters += listOf("armeabi-v7a", "arm64-v8a")
+            // Abratel: -PabratelAbis=x86_64 gera o APK de teste para o emulador do CI
+            abiFilters += ((project.findProperty("abratelAbis") as String?)?.split(",") ?: listOf("armeabi-v7a", "arm64-v8a"))
         }
     }
 
@@ -122,7 +123,7 @@ android {
         variant.outputs
             .map { it as com.android.build.gradle.internal.api.BaseVariantOutputImpl }
             .forEach { output ->
-                output.outputFileName = "linphone-android-${variant.buildType.name}-$gitVersion.apk"
+                output.outputFileName = "abratel-softphone-${variant.buildType.name}-$gitVersion.apk"
             }
     }
 
