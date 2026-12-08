@@ -69,6 +69,9 @@ class ActiveCallFragment : GenericCallFragment() {
         // Abratel: Asterisk attended transfer feature code (features.conf atxfer)
         private const val DTMF_TRANSFER_FEATURE_CODE = "*2"
         private const val DTMF_TRANSFER_AUTO_SEND_DELAY_MS = 3000L
+
+        // Time given to the PBX to recognise the feature code before sending the destination
+        private const val DTMF_TRANSFER_FEATURE_CODE_DELAY_MS = 1500L
     }
 
     private lateinit var binding: CallActiveFragmentBinding
@@ -448,8 +451,8 @@ class ActiveCallFragment : GenericCallFragment() {
     private fun showDtmfTransferDialog() {
         if (dtmfTransferDialog != null) return
 
-        Log.i("$TAG Starting PBX transfer, sending feature code [$DTMF_TRANSFER_FEATURE_CODE]")
-        callViewModel.sendDtmfSequence(DTMF_TRANSFER_FEATURE_CODE)
+        // Nothing is sent until destination is confirmed, so PBX digit timeout can't expire while typing
+        Log.i("$TAG Showing PBX transfer dialog")
 
         val context = requireContext()
         val handler = Handler(Looper.getMainLooper())
@@ -467,7 +470,11 @@ class ActiveCallFragment : GenericCallFragment() {
             if (!sent && digits.isNotEmpty()) {
                 sent = true
                 Log.i("$TAG Sending transfer destination [$digits] using DTMFs")
-                callViewModel.sendDtmfSequence("$digits#")
+                callViewModel.dtmfTransferTo(
+                    DTMF_TRANSFER_FEATURE_CODE,
+                    digits,
+                    DTMF_TRANSFER_FEATURE_CODE_DELAY_MS
+                )
                 dialog?.dismiss()
             }
         }

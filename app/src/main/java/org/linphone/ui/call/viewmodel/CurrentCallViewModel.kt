@@ -927,18 +927,45 @@ class CurrentCallViewModel
         showNumpadBottomSheetEvent.value = Event(true)
     }
 
-    // Abratel: sends a DTMF sequence on the current call (used for PBX feature codes such as *2 transfer)
+    // Abratel: PBX (Asterisk) attended transfer using DTMFs: sends the feature code, waits for the PBX
+    // to recognise it and start collecting digits, then sends the destination followed by #
     @UiThread
-    fun sendDtmfSequence(digits: String) {
-        if (digits.isEmpty()) return
+    fun dtmfTransferTo(featureCode: String, destination: String, delayMs: Long) {
+        if (featureCode.isEmpty() || destination.isEmpty()) return
         coreContext.postOnCoreThread {
-            if (::currentCall.isInitialized) {
-                Log.i("$TAG Sending DTMF sequence [$digits]")
-                val result = currentCall.sendDtmfs(digits)
-                if (result != 0) {
-                    Log.e("$TAG Failed to send DTMF sequence [$digits], result is [$result]")
-                }
+            if (!::currentCall.isInitialized) return@postOnCoreThread
+            val call = currentCall
+            if (isCallEnded(call)) {
+                Log.w("$TAG Call has ended, not sending transfer feature code")
+                return@postOnCoreThread
             }
+
+            Log.i("$TAG Sending transfer feature code [$featureCode] using DTMFs")
+            val result = call.sendDtmfs(featureCode)
+            if (result != 0) {
+                Log.e("$TAG Failed to send feature code [$featureCode], result is [$result]")
+                return@postOnCoreThread
+            }
+
+            coreContext.postOnCoreThreadDelayed({
+                if (isCallEnded(call)) {
+                    Log.w("$TAG Call has ended meanwhile, not sending transfer destination")
+                } else {
+                    Log.i("$TAG Sending transfer destination [$destination#] using DTMFs")
+                    val destinationResult = call.sendDtmfs("$destination#")
+                    if (destinationResult != 0) {
+                        Log.e("$TAG Failed to send transfer destination, result is [$destinationResult]")
+                    }
+                }
+            }, delayMs)
+        }
+    }
+
+    @WorkerThread
+    private fun isCallEnded(call: Call): Boolean {
+        return when (call.state) {
+            Call.State.End, Call.State.Released, Call.State.Error -> true
+            else -> false
         }
     }
 
