@@ -1,4 +1,4 @@
-name: abratel-build
+name: abratel-softphone-build
 
 # Compila o Abratel Softphone (APK assinado) e abre num emulador para ver se não cai.
 on:
