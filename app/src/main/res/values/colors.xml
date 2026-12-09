@@ -7,11 +7,13 @@
     <color name="shadow">#10000000</color>
     <color name="vu_meter">#3CFFFFFF</color>
 
-    <color name="background_color_dark_mode">#191919</color>
-    <color name="background_color_alt_dark_mode">#303030</color>
+    <!-- Abratel: dark look (background #0b1220, surfaces #141d30) -->
+    <color name="background_color_dark_mode">#0B1220</color>
+    <color name="background_color_alt_dark_mode">#141D30</color>
 
-    <color name="orange_main_100">#FFEACB</color>
-    <color name="orange_main_500">#FF5E00</color>
+    <!-- Abratel: main colour is the brand blue (names kept to stay close to upstream) -->
+    <color name="orange_main_100">#DCE7F7</color>
+    <color name="orange_main_500">#2C5AA0</color>
 
     <color name="gray_main2_100">#EEF6F8</color>
     <color name="gray_main2_200">#DFECF2</color>
@@ -25,15 +27,16 @@
 
     <color name="gray_100">#F9F9F9</color>
     <color name="gray_200">#EDEDED</color>
-    <color name="gray_200_night">#1F1F1F</color>
+    <color name="gray_200_night">#141D30</color><!-- Abratel: navy instead of neutral grey -->
     <color name="gray_300">#C9C9C9</color>
     <color name="gray_300_alpha_40">#66C9C9C9</color>
     <color name="gray_400">#949494</color>
-    <color name="gray_500">#4E4E4E</color>
-    <color name="gray_600">#2E3030</color>
-    <color name="gray_700">#383939</color>
-    <color name="gray_800">#0F0F0F</color>
-    <color name="gray_900">#070707</color>
+    <!-- Abratel: dark greys (in-call screens, dark mode) follow the navy palette -->
+    <color name="gray_500">#243049</color>
+    <color name="gray_600">#141D30</color>
+    <color name="gray_700">#1D2740</color>
+    <color name="gray_800">#0E1627</color>
+    <color name="gray_900">#0B1220</color>
 
     <color name="red_danger_100">#FBE9E9</color>
     <color name="red_danger_500">#DD5F5F</color>

@@ -14,21 +14,21 @@
         <item name="android:windowBackground">@color/bc_white</item>
         <item name="android:statusBarColor">?attr/color_main1_500</item>
 
-        <item name="color_main1_100">@color/orange_main_100</item>
-        <item name="color_main1_500">@color/orange_main_500</item>
+        <item name="color_main1_100">@color/abratel_blue_100</item>
+        <item name="color_main1_500">@color/abratel_blue</item>
 
         <item name="color_main2_000">@color/bc_white</item>
-        <item name="color_main2_100">@color/gray_main2_100</item>
-        <item name="color_main2_200">@color/gray_main2_200</item>
+        <item name="color_main2_100">@color/abratel_light_surface</item>
+        <item name="color_main2_200">@color/abratel_light_border</item>
         <item name="color_main2_300">@color/gray_main2_300</item>
         <item name="color_main2_400">@color/gray_main2_400</item>
-        <item name="color_main2_500">@color/gray_main2_500</item>
-        <item name="color_main2_600">@color/gray_main2_600</item>
-        <item name="color_main2_700">@color/gray_main2_700</item>
-        <item name="color_main2_800">@color/gray_main2_800</item>
+        <item name="color_main2_500">@color/abratel_light_text_secondary</item>
+        <item name="color_main2_600">@color/abratel_light_text_600</item>
+        <item name="color_main2_700">@color/abratel_light_text_700</item>
+        <item name="color_main2_800">@color/abratel_light_text</item>
         <item name="color_main2_900">@color/bc_black</item>
 
-        <item name="color_grey_100">@color/gray_100</item>
+        <item name="color_grey_100">@color/abratel_light_surface</item>
         <item name="color_grey_200">@color/gray_200</item>
         <item name="color_grey_300">@color/gray_300</item>
         <item name="color_grey_400">@color/gray_400</item>
@@ -60,36 +60,42 @@
 
         <item name="color_on_main">@color/bc_white</item>
         <item name="color_background_contrast_in_dark_mode">@color/bc_white</item>
-        <item name="color_separator">@color/gray_main2_200</item>
-        <item name="color_text">@color/gray_main2_600</item>
+        <item name="color_separator">@color/abratel_light_border</item>
+        <item name="color_text">@color/abratel_light_text</item>
         <item name="color_hint_text">@color/gray_main2_400</item>
 
-        <item name="color_text_field_background">@color/gray_100</item>
-        <item name="color_avatar_background">@color/gray_main2_200</item>
-        <item name="color_avatar_text">@color/gray_main2_600</item>
+        <item name="color_text_field_background">@color/abratel_light_surface</item>
+        <item name="color_avatar_background">@color/abratel_light_border</item>
+        <item name="color_avatar_text">@color/abratel_light_text_600</item>
 
-        <item name="color_chat_bubble_incoming">@color/gray_main2_100</item>
-        <item name="color_chat_bubble_outgoing">@color/orange_main_100</item>
+        <item name="color_chat_bubble_incoming">@color/abratel_light_surface</item>
+        <item name="color_chat_bubble_outgoing">@color/abratel_blue_100</item>
         <item name="color_chat_bubble_reply">@color/gray_200</item>
         <item name="color_chat_bubble_file">@color/gray_main2_200</item>
 
         <item name="color_message_text_field_background">@color/bc_white</item>
         <item name="color_conversation_send_area_background">@color/gray_100</item>
 
-        <item name="color_button_background">@color/gray_main2_200</item>
-        <item name="color_button_pressed_background">@color/gray_main2_300</item>
+        <item name="color_button_background">@color/abratel_light_border</item>
+        <item name="color_button_pressed_background">@color/abratel_light_pressed</item>
         <item name="color_button_disabled_background">@color/gray_200</item>
 
-        <item name="color_gradient_start">@color/gray_main2_100</item>
+        <item name="color_gradient_start">@color/abratel_light_surface</item>
         <item name="color_gradient_end">@color/bc_white</item>
 
         <item name="color_trust_background">@color/gray_main2_100</item>
         <item name="color_trust_track">@color/blue_info_500</item>
 
         <item name="color_bottom_sheet_handle">@color/gray_main2_300</item>
-        <item name="color_bottom_sheet_background">@color/gray_100</item>
+        <item name="color_bottom_sheet_background">@color/bc_white</item>
 
         <item name="color_bottom_sheet_disabled_menu">@color/gray_200</item>
+
+        <!-- Abratel: brand palette above (main1, main2, grey_100, text, separator, surfaces); dial pad keys -->
+        <item name="color_abratel_key">@color/abratel_light_surface</item>
+        <item name="color_abratel_key_pressed">@color/abratel_light_pressed</item>
+        <item name="color_abratel_key_border">@color/abratel_light_surface</item>
+        <item name="color_abratel_key_text">@color/abratel_light_text</item>
     </style>
 
     <style name="Theme.LinphoneTerracotta" parent="Theme.Linphone">
@@ -149,6 +155,11 @@
     <!-- In-call application theme. -->
     <style name="Theme.LinphoneInCall" parent="Theme.Linphone">
         <item name="android:windowBackground">@color/gray_600</item>
+        <!-- Abratel: in-call screens are always dark, so are their dial pad keys -->
+        <item name="color_abratel_key">@color/abratel_dark_surface_alt</item>
+        <item name="color_abratel_key_pressed">@color/abratel_dark_pressed</item>
+        <item name="color_abratel_key_border">@color/abratel_dark_border</item>
+        <item name="color_abratel_key_text">@color/abratel_dark_text</item>
     </style>
 
     <style name="Theme.LinphoneInCallTerracotta" parent="Theme.LinphoneTerracotta">

@@ -42,6 +42,7 @@
             app:layout_constraintStart_toStartOf="parent"
             bind:viewModel="@{viewModel}" />
 
+        <!-- Abratel: Transfer is the highlighted action (brand blue) -->
         <ImageView
             android:id="@+id/transfer"
             android:onClick="@{transferCallClickListener}"
@@ -49,7 +50,7 @@
             android:layout_height="@dimen/call_button_size"
             android:layout_marginTop="@dimen/call_extra_button_top_margin"
             android:padding="@dimen/call_button_icon_padding"
-            android:background="@drawable/in_call_button_background_red"
+            android:background="@drawable/abratel_in_call_transfer_button_background"
             android:src="@drawable/phone_transfer"
             android:contentDescription="@string/call_action_transfer"
             app:tint="@color/in_call_button_tint_color"

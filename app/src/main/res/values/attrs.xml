@@ -11,6 +11,12 @@
     </declare-styleable>
 
     <declare-styleable name="LinphoneAppTheme">
+        <!-- Abratel: dial pad keys (soft filled shapes following light/dark) -->
+        <attr name="color_abratel_key" format="color"/>
+        <attr name="color_abratel_key_pressed" format="color"/>
+        <attr name="color_abratel_key_border" format="color"/>
+        <attr name="color_abratel_key_text" format="color"/>
+
         <attr name="color_main1_100" format="color"/>
         <attr name="color_main1_500" format="color"/>
 

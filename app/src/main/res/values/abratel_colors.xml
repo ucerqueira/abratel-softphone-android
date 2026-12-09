@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Abratel: brand palette (blue #2c5aa0), used by Theme.Linphone in values/ and values-night/ -->
+<resources>
+    <color name="abratel_blue">#2C5AA0</color>
+    <color name="abratel_blue_pressed">#234A85</color>
+    <color name="abratel_blue_light">#4A86FF</color>
+    <color name="abratel_blue_100">#DCE7F7</color>
+
+    <color name="abratel_light_text">#0F1B2D</color>
+    <color name="abratel_light_text_600">#22304A</color>
+    <color name="abratel_light_text_700">#17243A</color>
+    <color name="abratel_light_text_secondary">#55627A</color>
+    <color name="abratel_light_surface">#F1F4F9</color>
+    <color name="abratel_light_border">#E3E8F0</color>
+    <color name="abratel_light_pressed">#D5DCE8</color>
+
+    <color name="abratel_dark_background">#0B1220</color>
+    <color name="abratel_dark_surface">#141D30</color>
+    <color name="abratel_dark_surface_alt">#1D2740</color>
+    <color name="abratel_dark_border">#243049</color>
+    <color name="abratel_dark_pressed">#2F3D5C</color>
+    <color name="abratel_dark_text">#EEF2FA</color>
+    <color name="abratel_dark_text_700">#C5CEDE</color>
+    <color name="abratel_dark_text_secondary">#A9B4C8</color>
+</resources>

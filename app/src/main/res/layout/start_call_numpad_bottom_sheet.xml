@@ -191,6 +191,7 @@
             app:layout_constraintTop_toBottomOf="@id/handle"
             app:layout_constraintStart_toStartOf="parent" />
 
+        <!-- Abratel: call/transfer buttons in the brand blue, backspace follows the keys colours -->
         <ImageView
             android:id="@+id/call"
             android:onClick="@{() -> model.onCallClicked()}"
@@ -203,7 +204,7 @@
             android:src="@drawable/phone"
             android:contentDescription="@string/content_description_call_start"
             android:elevation="3dp"
-            android:background="@drawable/squircle_green_button_background"
+            android:background="@drawable/abratel_call_button_background"
             android:visibility="@{showCallTransferIcon ? View.GONE : View.VISIBLE}"
             app:tint="@color/bc_white"
             app:layout_constraintStart_toStartOf="@id/digit_0"
@@ -223,7 +224,7 @@
             android:src="@drawable/phone_transfer"
             android:contentDescription="@string/content_description_call_start"
             android:elevation="3dp"
-            android:background="@drawable/squircle_green_button_background"
+            android:background="@drawable/abratel_call_button_background"
             android:visibility="@{showCallTransferIcon ? View.VISIBLE : View.GONE, default=gone}"
             app:tint="@color/bc_white"
             app:layout_constraintStart_toStartOf="parent"
@@ -244,7 +245,7 @@
             app:layout_constraintStart_toStartOf="@id/digit_sharp"
             app:layout_constraintEnd_toEndOf="@id/digit_sharp"
             app:layout_constraintTop_toTopOf="@id/call_barrier"
-            app:tint="@color/bc_white" />
+            app:tint="?attr/color_abratel_key_text" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

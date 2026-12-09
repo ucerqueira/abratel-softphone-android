@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Abratel: call button of the dialer in the brand blue -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <corners android:radius="71dp" />
+            <solid android:color="@color/abratel_blue_pressed"/>
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="71dp" />
+            <solid android:color="@color/abratel_blue"/>
+        </shape>
+    </item>
+</selector>
