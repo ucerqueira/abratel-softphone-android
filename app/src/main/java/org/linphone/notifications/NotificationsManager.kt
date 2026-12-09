@@ -804,7 +804,7 @@ class NotificationsManager
         )
             .setContentTitle(context.getString(R.string.notification_missed_call_title))
             .setContentText(body)
-            .setSmallIcon(R.drawable.phone_x)
+            .setSmallIcon(R.drawable.linphone_notification) // Abratel: brand mark (was phone_x)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_MISSED_CALL)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -1443,7 +1443,7 @@ class NotificationsManager
         } else if (isVideo) {
             R.drawable.video_camera
         } else {
-            R.drawable.phone
+            R.drawable.linphone_notification // Abratel: brand mark (was phone)
         }
 
         val declineIntent = getCallDeclinePendingIntent(notifiable)

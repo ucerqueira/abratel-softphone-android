@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Abratel: launcher themed (monochrome) layer, drawn from marca/soft-mono.svg (atom mark) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <group
+        android:translateX="30"
+        android:translateY="30"
+        android:scaleX="0.5"
+        android:scaleY="0.5">
+        <group
+            android:pivotX="60"
+            android:pivotY="60"
+            android:rotation="-18">
+            <path
+                android:pathData="M 111.0 60.0 A 51 14.5 0 1 0 9.0 60.0 A 51 14.5 0 1 0 111.0 60.0 Z M 105.6 61.6 A 45.6 9.6 0 1 0 14.4 61.6 A 45.6 9.6 0 1 0 105.6 61.6 Z"
+                android:fillType="evenOdd"
+                android:fillColor="#FFFFFF" />
+        </group>
+        <group
+            android:pivotX="60"
+            android:pivotY="60"
+            android:rotation="42">
+            <path
+                android:pathData="M 111.0 60.0 A 51 14.5 0 1 0 9.0 60.0 A 51 14.5 0 1 0 111.0 60.0 Z M 105.6 61.6 A 45.6 9.6 0 1 0 14.4 61.6 A 45.6 9.6 0 1 0 105.6 61.6 Z"
+                android:fillType="evenOdd"
+                android:fillColor="#FFFFFF" />
+        </group>
+        <group
+            android:pivotX="60"
+            android:pivotY="60"
+            android:rotation="-62">
+            <path
+                android:pathData="M 111.0 60.0 A 51 14.5 0 1 0 9.0 60.0 A 51 14.5 0 1 0 111.0 60.0 Z M 105.6 61.6 A 45.6 9.6 0 1 0 14.4 61.6 A 45.6 9.6 0 1 0 105.6 61.6 Z"
+                android:fillType="evenOdd"
+                android:fillColor="#FFFFFF" />
+        </group>
+        <path
+            android:pathData="M 98.3 44.8 a 8.5 8.5 0 1 0 17 0 a 8.5 8.5 0 1 0 -17 0 Z"
+            android:fillColor="#FFFFFF" />
+        <path
+            android:pathData="M 88 92.5 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0 Z"
+            android:fillColor="#FFFFFF" />
+        <path
+            android:pathData="M 74.9 17.8 a 7.5 7.5 0 1 0 15 0 a 7.5 7.5 0 1 0 -15 0 Z"
+            android:fillColor="#FFFFFF" />
+        <path
+            android:pathData="M 37 60 a 23 23 0 1 0 46 0 a 23 23 0 1 0 -46 0 Z"
+            android:fillColor="#FFFFFF" />
+    </group>
+</vector>

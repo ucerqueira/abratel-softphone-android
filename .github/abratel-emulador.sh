@@ -1,11 +1,35 @@
 #!/bin/bash
 # Instala o APK de teste no emulador, abre e falha se o app cair.
 PKG=br.com.abratel.softphone
+# Foto da tela em PNG (vai no artefato "emulador"). Nunca reprova o teste: tenta o screencap direto
+# (exec-out), depois o screencap em arquivo + pull e por fim o console do emulador; descarta arquivo que não seja PNG.
+foto() {
+  local destino="$1" tmp="$RUNNER_TEMP/abratel-foto"
+  rm -f "$destino"
+  timeout 30 adb exec-out screencap -p > "$destino" 2>/dev/null || true
+  if ! png_ok "$destino"; then
+    rm -f "$destino"
+    timeout 30 adb shell screencap -p /sdcard/t.png >/dev/null 2>&1 && timeout 30 adb pull /sdcard/t.png "$destino" >/dev/null 2>&1 || true
+  fi
+  if ! png_ok "$destino"; then
+    rm -rf "$tmp"; mkdir -p "$tmp"
+    timeout 30 adb emu screenrecord screenshot "$tmp" >/dev/null 2>&1 || true
+    sleep 2
+    local f; f=$(ls "$tmp"/*.png 2>/dev/null | head -1)
+    rm -f "$destino"
+    [ -n "$f" ] && cp "$f" "$destino"
+  fi
+  if png_ok "$destino"; then echo "foto: $destino"; else rm -f "$destino"; echo "::warning::sem foto da tela ($destino)"; fi
+  return 0
+}
+png_ok() {
+  [ -s "$1" ] && [ "$(head -c 4 "$1" | od -An -tx1 | tr -d ' \n')" = "89504e47" ]
+}
 adb install -r abratel-softphone-teste-x86_64.apk || exit 1
 adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 30
-adb shell screencap -p /sdcard/t1.png && adb pull /sdcard/t1.png tela1.png
+foto tela1.png
 # Concede as permissões e reabre para ver a tela de primeira execução (QR code) sem a tela de permissões
 for p in RECORD_AUDIO CAMERA READ_CONTACTS POST_NOTIFICATIONS READ_PHONE_STATE READ_PHONE_NUMBERS BLUETOOTH_CONNECT; do
   adb shell pm grant $PKG android.permission.$p 2>/dev/null || true
@@ -14,7 +38,7 @@ adb shell appops set $PKG USE_FULL_SCREEN_INTENT allow 2>/dev/null || true
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 25
-adb shell screencap -p /sdcard/t2.png && adb pull /sdcard/t2.png tela2.png
+foto tela2-primeira-tela.png
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml tela2-ui.xml || true
 # Nunca deixa o link de provisionamento (uso único) aparecer em log, logcat ou dump de tela
 limpa() {
@@ -45,7 +69,7 @@ if [ -n "$PROV_URL" ]; then
   done
   echo "== estados (provisionamento e registro)"
   grep -o "provisioning state \[[A-Za-z]*\]\|registration state \[[A-Za-z]*\]" logcat-abratel.txt | uniq -c
-  adb shell screencap -p /sdcard/t3.png && adb pull /sdcard/t3.png tela3-provisionado.png >/dev/null
+  foto tela3-provisionado.png
   echo "== textos na tela depois do provisionamento"
   textos_da_tela tela3-ui.xml
   if [ "$REG" = ok ]; then
@@ -75,7 +99,7 @@ if [ -n "$PROV_URL" ]; then
     echo "::error::a conta não registrou de novo depois de reabrir o app"
     PROV_FALHOU=1
   fi
-  adb shell screencap -p /sdcard/t4.png && adb pull /sdcard/t4.png tela4-reaberto.png >/dev/null
+  foto tela4-reaberto.png
   echo "== textos na tela depois de reabrir"
   textos_da_tela tela4-ui.xml
 fi
@@ -101,9 +125,6 @@ for no in re.findall(r"<node [^>]*>", open("toque-ui.xml", encoding="utf-8").rea
   [ -n "$XY" ] || { echo "::warning::elemento [$1] não encontrado na tela"; return 1; }
   adb shell input tap $XY
   sleep 3
-}
-foto() {
-  adb shell screencap -p /sdcard/t.png && adb pull /sdcard/t.png "$1" >/dev/null 2>&1 || true
 }
 if [ -z "$PROV_URL" ]; then
   echo "== conta fictícia para ver a tela inicial (aba Discar)"
@@ -177,6 +198,14 @@ XML
     echo "::warning::a tela inicial não mostrou a aba Discar (conta fictícia não aplicada?)"
   fi
 fi
+
+# Ícone do app na gaveta de aplicativos do aparelho (só foto) e volta para o app
+adb shell input keyevent KEYCODE_HOME; sleep 3
+adb shell input swipe 160 520 160 120 300; sleep 4
+foto tela14-icone-na-gaveta.png
+adb shell input keyevent KEYCODE_HOME; sleep 2
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 10
 
 adb logcat -d > logcat-full.txt
 limpa logcat*.txt tela*.xml

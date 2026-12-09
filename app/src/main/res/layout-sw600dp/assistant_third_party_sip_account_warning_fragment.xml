@@ -36,7 +36,7 @@
                 android:adjustViewBounds="true"
                 android:scaleType="centerCrop"
                 android:contentDescription="@null"
-                android:src="@drawable/assistant_logo"
+                android:src="@drawable/abratel_logo"
                 app:layout_constraintStart_toEndOf="@id/message"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintBottom_toTopOf="@id/mountains"

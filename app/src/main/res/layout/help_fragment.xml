@@ -270,9 +270,8 @@
                             android:layout_height="32dp"
                             android:layout_marginStart="16dp"
                             android:layout_marginEnd="16dp"
-                            android:src="@drawable/info"
+                            android:src="@drawable/abratel_logo"
                             android:contentDescription="@null"
-                            app:tint="?attr/color_main1_500"
                             app:layout_constraintTop_toTopOf="@id/version"
                             app:layout_constraintStart_toStartOf="parent"/>
 

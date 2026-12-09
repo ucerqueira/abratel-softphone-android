@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Abratel: atom mark (vector layers in res/drawable/abratel_launcher_*.xml) -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@mipmap/ic_launcher_background" />
-    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
-    <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />
+    <background android:drawable="@drawable/abratel_launcher_background" />
+    <foreground android:drawable="@drawable/abratel_launcher_foreground" />
+    <monochrome android:drawable="@drawable/abratel_launcher_monochrome" />
 </adaptive-icon>
