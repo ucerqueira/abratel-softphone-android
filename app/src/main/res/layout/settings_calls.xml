@@ -207,6 +207,7 @@
         <androidx.appcompat.widget.AppCompatTextView
             style="@style/settings_title_style"
             android:id="@+id/advanced_call_settings"
+            android:visibility="gone"
             android:onClick="@{advancedCallSettingsClickListener}"
             android:layout_width="0dp"
             android:layout_height="wrap_content"

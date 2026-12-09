@@ -58,5 +58,12 @@ alerts_enabled=1
 [ui]
 # Abratel: no linphone.org account creation in the assistant
 assistant_hide_create_account=1
+# Abratel: first run only by QR code / link from the portal (no manual SIP form)
+assistant_hide_third_party_account=1
+# Abratel: no chat nor meetings (not available on the PABX), no technical screens for the customer
+disable_chat_feature=1
+disable_meetings_feature=1
+hide_advanced_settings=1
+hide_account_settings=1
 
 ## End of factory rc

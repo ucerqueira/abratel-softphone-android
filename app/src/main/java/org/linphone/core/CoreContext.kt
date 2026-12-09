@@ -728,6 +728,12 @@ class CoreContext
             Log.w("$TAG Set account [${firstAccount?.params?.identityAddress?.asStringUriOnly()}] as default")
         }
 
+        // Abratel: only the codecs the PABX accepts (Opus first, G.711 as fallback); Speex and the others stay off
+        for (payload in core.audioPayloadTypes) {
+            val mime = payload.mimeType.lowercase()
+            payload.enable(mime == "opus" || mime == "pcmu" || mime == "pcma")
+        }
+
         computeUserAgent()
         Log.i("$TAG Core has been configured with user-agent [${core.userAgent}], starting it")
         core.start()
