@@ -91,6 +91,10 @@ class ContactNewOrEditViewModel
 
     private val sipAddressesLinkedToPresence = arrayListOf<String>()
 
+    // Abratel: display without server, the fields only show the number/extension;
+    // this keeps the full SIP URI of each one to store it back unchanged if the field wasn't edited
+    private val abratelHiddenSipUris = HashMap<String, String>()
+
     init {
         hideSipAddresses.postValue(corePreferences.hideSipAddresses)
     }
@@ -121,7 +125,15 @@ class ContactNewOrEditViewModel
                 }
 
                 for (address in friend.addresses) {
-                    val sipAddress = address.asStringUriOnly()
+                    // Abratel: display without server
+                    val fullSipAddress = address.asStringUriOnly()
+                    val shortSipAddress = LinphoneUtils.getDisplayableAddress(address)
+                    val sipAddress = if (shortSipAddress.isEmpty() || abratelHiddenSipUris.containsKey(shortSipAddress)) {
+                        fullSipAddress
+                    } else {
+                        shortSipAddress
+                    }
+                    if (sipAddress != fullSipAddress) abratelHiddenSipUris[sipAddress] = fullSipAddress
                     // Prevents showing presence address as editable when in fact it's not
                     if (!LinphoneUtils.isSipAddressLinkedToPhoneNumberByPresence(friend, address)) {
                         addSipAddress(sipAddress)
@@ -348,6 +360,7 @@ class ContactNewOrEditViewModel
         sipAddressesBeforeEdit.clear()
         phoneNumbersBeforeEdit.clear()
         sipAddressesLinkedToPresence.clear()
+        abratelHiddenSipUris.clear()
     }
 
     @UiThread
@@ -411,7 +424,8 @@ class ContactNewOrEditViewModel
 
         val toKeep = arrayListOf<Address>()
         for (address in sipAddresses) {
-            val data = address.value.value.orEmpty().trim()
+            val typed = address.value.value.orEmpty().trim()
+            val data = abratelHiddenSipUris[typed] ?: typed // Abratel: display without server
             if (data.isNotEmpty()) {
                 val parsedAddress = core.interpretUrl(data, false)
                 if (parsedAddress != null) {

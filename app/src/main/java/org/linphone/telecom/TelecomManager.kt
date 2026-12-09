@@ -31,6 +31,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.linphone.LinphoneApplication.Companion.coreContext
+import org.linphone.LinphoneApplication.Companion.corePreferences
 import org.linphone.core.Call
 import org.linphone.core.Core
 import org.linphone.core.CoreListenerStub
@@ -99,6 +100,12 @@ class TelecomManager
 
         val address = call.callLog.remoteAddress
         var uri = address.asStringUriOnly().toUri()
+        // Abratel: display without server (this URI is shown by the system on watches, cars, etc.)
+        val abratelUsername = address.username
+        if (corePreferences.abratelHideServerInfo && !abratelUsername.isNullOrEmpty()) {
+            val scheme = if (abratelUsername.startsWith("+") || abratelUsername.isDigitsOnly()) "tel" else "sip"
+            uri = android.net.Uri.fromParts(scheme, abratelUsername, null)
+        }
 
         val direction = if (call.dir == Call.Dir.Outgoing) {
             CallAttributesCompat.DIRECTION_OUTGOING

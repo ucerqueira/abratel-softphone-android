@@ -378,7 +378,7 @@ class HistoryListFragment : AbstractMainFragment() {
                     )
                 }
             } else {
-                val sipUri = address.asStringUriOnly()
+                val sipUri = LinphoneUtils.getDisplayableAddress(address) // Abratel: display without server
                 Log.i("$TAG Adding SIP address [$sipUri] into clipboard")
                 if (AppUtils.copyToClipboard(requireContext(), AppUtils.getString(R.string.sip_address), sipUri)) {
                     (requireActivity() as GenericActivity).showGreenToast(

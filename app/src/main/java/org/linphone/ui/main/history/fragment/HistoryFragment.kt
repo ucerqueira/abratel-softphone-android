@@ -47,6 +47,7 @@ import org.linphone.ui.main.history.viewmodel.HistoryViewModel
 import org.linphone.utils.AppUtils
 import org.linphone.utils.DialogUtils
 import org.linphone.utils.Event
+import org.linphone.utils.LinphoneUtils
 
 @UiThread
 class HistoryFragment : SlidingPaneChildFragment() {
@@ -202,7 +203,7 @@ class HistoryFragment : SlidingPaneChildFragment() {
                     )
                 }
             } else {
-                val sipUri = address.asStringUriOnly()
+                val sipUri = LinphoneUtils.getDisplayableAddress(address) // Abratel: display without server
                 Log.i("$TAG Adding SIP address [$sipUri] into clipboard")
                 if (AppUtils.copyToClipboard(requireContext(), AppUtils.getString(R.string.sip_address), sipUri)) {
                     (requireActivity() as GenericActivity).showGreenToast(

@@ -210,7 +210,9 @@ class ConferenceParticipantsListFragment : GenericCallFragment() {
         }
 
         popupView.setShareInvitationClickListener {
-            val sipUri = viewModel.conferenceModel.sipUri.value.orEmpty()
+            val fullSipUri = viewModel.conferenceModel.sipUri.value.orEmpty()
+            // Abratel: the conference address has the server in it, never copy it when server info is hidden
+            val sipUri = if (org.linphone.LinphoneApplication.corePreferences.abratelHideServerInfo) "" else fullSipUri
             if (sipUri.isNotEmpty()) {
                 Log.i("$TAG Sharing conference SIP URI [$sipUri]")
                 val label = "Conference SIP address"

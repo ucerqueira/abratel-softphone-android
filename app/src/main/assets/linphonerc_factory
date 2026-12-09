@@ -67,6 +67,8 @@ disable_chat_feature=1
 disable_meetings_feature=1
 hide_advanced_settings=1
 hide_account_settings=1
+# Abratel: never show server/configuration details (domain, proxy, full SIP URIs), only the number/extension and the name
+abratel_hide_server_info=1
 # Abratel: brand colour only (no Linphone colour themes), light/dark follows the phone unless the user chooses in Settings
 change_main_color_allowed=0
 theme_main_color=orange

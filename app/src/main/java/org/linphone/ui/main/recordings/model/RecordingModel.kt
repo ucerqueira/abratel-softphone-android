@@ -64,7 +64,7 @@ class RecordingModel
                 val contact = coreContext.contactsManager.findContactByAddress(sipAddress)
                 contact?.name ?: LinphoneUtils.getDisplayName(sipAddress)
             } else {
-                sipUri
+                LinphoneUtils.getDisplayableSipUri(sipUri) // Abratel: display without server
             }
 
             val parsedDate = fileName.split("_")[1]
@@ -84,12 +84,17 @@ class RecordingModel
                 LinphoneUtils.RECORDING_FILE_NAME_URI_TIMESTAMP_SEPARATOR
             )
             sipUri = withoutHeader.take(indexOfSeparator)
-            val sipAddress = Factory.instance().createAddress(sipUri)
+            // Abratel: recordings made with abratel_hide_server_info=1 only have the number in their name
+            val sipAddress = if (sipUri.contains(":")) {
+                Factory.instance().createAddress(sipUri)
+            } else {
+                coreContext.core.interpretUrl(sipUri, false)
+            }
             displayName = if (sipAddress != null) {
                 val contact = coreContext.contactsManager.findContactByAddress(sipAddress)
                 contact?.name ?: LinphoneUtils.getDisplayName(sipAddress)
             } else {
-                sipUri
+                LinphoneUtils.getDisplayableSipUri(sipUri) // Abratel: display without server
             }
 
             val parsedTimestamp = withoutHeader.substring(

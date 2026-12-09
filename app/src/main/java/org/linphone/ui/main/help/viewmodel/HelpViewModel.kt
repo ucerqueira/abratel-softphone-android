@@ -68,6 +68,9 @@ class HelpViewModel
 
     val canConfigFileBeViewed = MutableLiveData<Boolean>()
 
+    // Abratel: no configuration details in troubleshooting (logs upload, config file, Firebase project, developer mode)
+    val hideServerInfo = MutableLiveData<Boolean>()
+
     val newVersionAvailableEvent: MutableLiveData<Event<Pair<String, String>>> by lazy {
         MutableLiveData()
     }
@@ -151,6 +154,7 @@ class HelpViewModel
         appVersion.value = "$versionCode - $appGitDescribe ($appBranch)"
 
         sdkVersion.value = coreContext.sdkVersion
+        hideServerInfo.value = corePreferences.abratelHideServerInfo
         logsUploadInProgress.value = false
 
         try {
@@ -173,7 +177,10 @@ class HelpViewModel
             printLogsInLogcat.postValue(corePreferences.printLogsInLogcat)
             developerSettingsEnabled.postValue(corePreferences.showDeveloperSettings)
             checkUpdateAvailable.postValue(corePreferences.checkForUpdateServerUrl.isNotEmpty())
-            uploadLogsAvailable.postValue(!core.logCollectionUploadServerUrl.isNullOrEmpty())
+            // Abratel: logs contain the whole SIP configuration, no upload/sharing when server info is hidden
+            uploadLogsAvailable.postValue(
+                !corePreferences.abratelHideServerInfo && !core.logCollectionUploadServerUrl.isNullOrEmpty()
+            )
         }
     }
 
@@ -188,6 +195,9 @@ class HelpViewModel
 
     @UiThread
     fun versionClicked() {
+        // Abratel: developer settings can't be enabled when server info is hidden
+        if (hideServerInfo.value == true) return
+
         versionClickCount += 1
         Log.i("$TAG Version was clicked [$versionClickCount] times")
         when (versionClickCount) {
@@ -223,6 +233,8 @@ class HelpViewModel
 
     @UiThread
     fun shareLogs() {
+        if (hideServerInfo.value == true) return // Abratel
+
         coreContext.postOnCoreThread { core ->
             Log.i("$TAG Uploading debug logs for sharing")
             logsUploadInProgress.postValue(true)
@@ -252,6 +264,8 @@ class HelpViewModel
 
     @UiThread
     fun showConfigFile() {
+        if (hideServerInfo.value == true) return // Abratel
+
         coreContext.postOnCoreThread { core ->
             Log.i("$TAG Dumping & displaying Core's config")
             val config = core.config.dump()

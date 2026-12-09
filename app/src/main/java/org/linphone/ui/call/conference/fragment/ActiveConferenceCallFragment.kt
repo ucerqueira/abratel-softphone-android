@@ -260,7 +260,9 @@ class ActiveConferenceCallFragment : GenericCallFragment() {
         }
 
         binding.setCopyConferenceUriToClipboardClickListener {
-            val sipUri = callViewModel.conferenceModel.sipUri.value.orEmpty()
+            val fullSipUri = callViewModel.conferenceModel.sipUri.value.orEmpty()
+            // Abratel: the conference address has the server in it, never copy it when server info is hidden
+            val sipUri = if (org.linphone.LinphoneApplication.corePreferences.abratelHideServerInfo) "" else fullSipUri
             if (sipUri.isNotEmpty()) {
                 Log.i("$TAG Copying conference SIP URI [$sipUri] into clipboard")
                 val label = "Conference SIP address"

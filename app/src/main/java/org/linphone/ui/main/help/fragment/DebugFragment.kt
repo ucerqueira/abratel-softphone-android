@@ -60,7 +60,10 @@ class DebugFragment : GenericMainFragment() {
         binding.viewModel = viewModel
         observeToastEvents(viewModel)
 
-        viewModel.canConfigFileBeViewed.postValue(requireActivity() is MainActivity)
+        // Abratel: the config file has the server, the user and the password hash in it
+        viewModel.canConfigFileBeViewed.postValue(
+            requireActivity() is MainActivity && viewModel.hideServerInfo.value != true
+        )
 
         binding.setBackClickListener {
             goBack()

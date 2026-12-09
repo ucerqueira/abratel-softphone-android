@@ -840,7 +840,7 @@ fun Friend.getListOfSipAddressesAndPhoneNumbers(
         val data = ContactNumberOrAddressModel(
             this,
             address,
-            address.asStringUriOnly(),
+            LinphoneUtils.getDisplayableAddress(address), // Abratel: display without server
             true, // SIP addresses are always enabled
             listener,
             true

@@ -128,6 +128,26 @@ class LinphoneUtils {
             return "$scheme:$username@${address.domain}"
         }
 
+        // Abratel: display without server. Use it for anything rendered or copied to the clipboard:
+        // only the user part (number/extension) when [ui] abratel_hide_server_info=1, full URI otherwise.
+        // Internal logic (matching, dialing, keys/ids) must keep using the full URI.
+        @AnyThread
+        fun getDisplayableAddress(address: Address?): String {
+            if (address == null) return ""
+            if (corePreferences.abratelHideServerInfo) return address.username.orEmpty()
+            return address.asStringUriOnly()
+        }
+
+        // Abratel: display without server, same as above for a SIP URI only available as a string
+        @AnyThread
+        fun getDisplayableSipUri(sipUri: String): String {
+            if (!corePreferences.abratelHideServerInfo) return sipUri
+            val hasScheme = sipUri.startsWith("sip:", true) || sipUri.startsWith("sips:", true)
+            val withoutScheme = if (hasScheme) sipUri.substringAfter(":") else sipUri
+            if (withoutScheme.contains("@")) return withoutScheme.substringBefore("@")
+            return if (hasScheme) "" else withoutScheme
+        }
+
         @WorkerThread
         fun getDisplayName(address: Address?): String {
             if (address == null) return "[null]"
@@ -146,7 +166,8 @@ class LinphoneUtils {
 
             // Do not return an empty display name
             return if (displayName.isNullOrEmpty()) {
-                address.username ?: address.asString()
+                // Abratel: display without server (an address without user part would show the server)
+                address.username ?: if (corePreferences.abratelHideServerInfo) "?" else address.asString()
             } else {
                 displayName
             }
@@ -655,7 +676,9 @@ class LinphoneUtils {
                 RECORDING_MKV_FILE_EXTENSION
             }
             Log.i("$TAG Using [$extension] file format for call recording")
-            val fileName = "${RECORDING_FILE_NAME_HEADER}${address.asStringUriOnly()}${RECORDING_FILE_NAME_URI_TIMESTAMP_SEPARATOR}${System.currentTimeMillis()}$extension"
+            // Abratel: display without server (the file name is visible when a recording is shared)
+            val uriForFileName = getDisplayableAddress(address).ifEmpty { address.asStringUriOnly() }
+            val fileName = "${RECORDING_FILE_NAME_HEADER}${uriForFileName}${RECORDING_FILE_NAME_URI_TIMESTAMP_SEPARATOR}${System.currentTimeMillis()}$extension"
             return FileUtils.getFileStoragePath(fileName, isRecording = true).absolutePath
         }
 

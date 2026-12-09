@@ -49,10 +49,12 @@ class ConversationContactOrSuggestionModel
         ?: if (friend != null) {
             friend.name ?: LinphoneUtils.getDisplayName(address)
         } else {
-            address.username ?: address.domain.orEmpty()
+            // Abratel: display without server
+            address.username ?: if (corePreferences.abratelHideServerInfo) "" else address.domain.orEmpty()
         }
 
-    val sipUri = if (!corePreferences.hideSipAddresses) {
+    // Abratel: display without server
+    val sipUri = if (!corePreferences.hideSipAddresses && !corePreferences.abratelHideServerInfo) {
         // Hide SIP address and only show username for suggestions
         // on the same domain as the currently selected account
         if (!defaultAccountDomain.isNullOrEmpty() && defaultAccountDomain == address.domain) {

@@ -545,7 +545,12 @@ class CoreContext
                         return
                     }
 
-                    val identity = "${authInfo.username}@${authInfo.domain}"
+                    // Abratel: display without server (identity is only shown in the password dialog)
+                    val identity = if (corePreferences.abratelHideServerInfo) {
+                        authInfo.username.orEmpty()
+                    } else {
+                        "${authInfo.username}@${authInfo.domain}"
+                    }
                     Log.i(
                         "$TAG Authentication requested method is HttpDigest, showing dialog asking user for password for identity [$identity]"
                     )

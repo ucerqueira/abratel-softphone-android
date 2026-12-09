@@ -42,6 +42,7 @@ import org.linphone.ui.main.model.AccountModel
 import org.linphone.ui.main.model.isEndToEndEncryptionMandatory
 import org.linphone.ui.main.settings.model.AccountDeviceModel
 import org.linphone.utils.Event
+import org.linphone.utils.LinphoneUtils
 
 class AccountProfileViewModel
     @UiThread
@@ -212,7 +213,8 @@ class AccountProfileViewModel
                 isCurrentlySelectedModeSecure.postValue(isEndToEndEncryptionMandatory())
                 registerEnabled.postValue(account.params.isRegisterEnabled)
 
-                sipAddress.postValue(account.params.identityAddress?.asStringUriOnly())
+                // Abratel: display without server (this value is only shown and copied to clipboard)
+                sipAddress.postValue(LinphoneUtils.getDisplayableAddress(account.params.identityAddress))
                 displayName.postValue(account.params.identityAddress?.displayName)
                 showDeviceId.postValue(false)
 
@@ -398,6 +400,8 @@ class AccountProfileViewModel
 
     @UiThread
     fun showDebugInfo(): Boolean {
+        // Abratel: no technical details (device ID) when server info is hidden
+        if (corePreferences.abratelHideServerInfo) return true
         showDeviceId.value = true
         return true
     }

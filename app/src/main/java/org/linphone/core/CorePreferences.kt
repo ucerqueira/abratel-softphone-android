@@ -119,7 +119,7 @@ class CorePreferences
 
     @get:AnyThread @set:WorkerThread
     var showDeveloperSettings: Boolean
-        get() = config.getBool("ui", "show_developer_settings", false)
+        get() = !abratelHideServerInfo && config.getBool("ui", "show_developer_settings", false) // Abratel: no developer settings when server info is hidden
         set(value) {
             config.setBool("ui", "show_developer_settings", value)
         }
@@ -378,7 +378,7 @@ class CorePreferences
 
     @get:AnyThread
     val onlyDisplaySipUriUsername: Boolean
-        get() = config.getBool("ui", "only_display_sip_uri_username", false)
+        get() = abratelHideServerInfo || config.getBool("ui", "only_display_sip_uri_username", false) // Abratel: display without server
 
     @get:AnyThread
     val hideSipAddresses: Boolean
@@ -415,6 +415,11 @@ class CorePreferences
     @get:AnyThread
     val hideAccountSettings: Boolean
         get() = config.getBool("ui", "hide_account_settings", false)
+
+    // Abratel: display without server (domain, proxy, full SIP URIs are never rendered nor copied)
+    @get:AnyThread
+    val abratelHideServerInfo: Boolean
+        get() = config.getBool("ui", "abratel_hide_server_info", false)
 
     @get:AnyThread
     val hideAdvancedSettings: Boolean

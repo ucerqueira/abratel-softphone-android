@@ -111,6 +111,7 @@
 
                     <androidx.constraintlayout.widget.ConstraintLayout
                         android:id="@+id/info_section"
+                        android:paddingBottom="@{viewModel.hideServerInfo ? @dimen/dialog_top_bottom_margin : @dimen/zero}"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
@@ -275,6 +276,7 @@
 
                         <ImageView
                             android:id="@+id/firebase_project_icon"
+                            android:visibility="@{viewModel.hideServerInfo ? View.GONE : View.VISIBLE}"
                             android:layout_width="32dp"
                             android:layout_height="32dp"
                             android:layout_marginStart="16dp"
@@ -289,6 +291,7 @@
                         <androidx.appcompat.widget.AppCompatTextView
                             style="@style/header_style"
                             android:id="@+id/firebase_project_title"
+                            android:visibility="@{viewModel.hideServerInfo ? View.GONE : View.VISIBLE}"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="16dp"
@@ -302,6 +305,7 @@
                         <androidx.appcompat.widget.AppCompatTextView
                             style="@style/default_text_style"
                             android:id="@+id/firebase_project_subtitle"
+                            android:visibility="@{viewModel.hideServerInfo ? View.GONE : View.VISIBLE}"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="16dp"

@@ -1258,7 +1258,8 @@ class NotificationsManager
                 context,
                 context.getString(R.string.notification_channel_account_error_id)
             )
-                .setContentTitle(context.getString(R.string.notification_account_registration_error_title, identity))
+                // Abratel: display without server
+                .setContentTitle(context.getString(R.string.notification_account_registration_error_title, LinphoneUtils.getDisplayableSipUri(identity)))
                 .setContentText(context.getString(R.string.notification_account_registration_error_message))
                 .setSmallIcon(R.drawable.linphone_notification)
                 .setAutoCancel(false)
