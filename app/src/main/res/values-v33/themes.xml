@@ -2,7 +2,7 @@
 <resources>
 
     <style name="AppSplashScreenTheme" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/abratel_navy</item>
+        <item name="windowSplashScreenBackground">@color/abratel_splash_light</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/linphone_splashscreen</item>
         <item name="postSplashScreenTheme">@style/Theme.Linphone</item>
         <!-- Abratel: no Linphone branding image under the splash icon -->

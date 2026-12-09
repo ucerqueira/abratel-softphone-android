@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Abratel: in-app brand logo for dark backgrounds (white rings), drawn from marca/soft-abertura.svg (atom mark) -->
+<!-- Abratel: in-app brand logo for dark backgrounds, drawn from marca/soft-abertura-escuro.svg (atom mark) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="120dp"
     android:height="120dp"
@@ -37,15 +37,6 @@
                 android:fillType="evenOdd"
                 android:fillColor="#FFFFFF" />
         </group>
-        <path
-            android:pathData="M 98.3 44.8 a 8.5 8.5 0 1 0 17 0 a 8.5 8.5 0 1 0 -17 0 Z"
-            android:fillColor="#38D4FF" />
-        <path
-            android:pathData="M 88 92.5 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0 Z"
-            android:fillColor="#FF7A1A" />
-        <path
-            android:pathData="M 74.9 17.8 a 7.5 7.5 0 1 0 15 0 a 7.5 7.5 0 1 0 -15 0 Z"
-            android:fillColor="#38D4FF" />
         <path
             android:pathData="M 35 60 a 25 25 0 1 0 50 0 a 25 25 0 1 0 -50 0 Z"
             android:fillColor="#0A1848" />

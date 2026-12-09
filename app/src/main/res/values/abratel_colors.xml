@@ -2,7 +2,8 @@
 <!-- Abratel: brand palette (blue #2c5aa0), used by Theme.Linphone in values/ and values-night/ -->
 <resources>
     <color name="abratel_blue">#2C5AA0</color>
-    <!-- Abratel: navy of the atom mark (splash screen background, same in light and dark) -->
+    <!-- Abratel: splash screen background: white in the light theme, navy of the atom mark in the dark theme -->
+    <color name="abratel_splash_light">#FFFFFF</color>
     <color name="abratel_navy">#0A1848</color>
     <color name="abratel_blue_pressed">#234A85</color>
     <color name="abratel_blue_light">#4A86FF</color>
