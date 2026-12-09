@@ -9,4 +9,8 @@
     <integer name="media_columns">8</integer>
 
     <dimen name="chat_bubble_big_image_max_size">350dp</dimen>
+
+    <!-- Abratel: numpad of the "Dial" tab, tablets have room for the 3 columns in landscape too -->
+    <integer name="abratel_dialer_numpad_columns">3</integer>
+    <dimen name="abratel_dialer_key_height">65dp</dimen>
 </resources>

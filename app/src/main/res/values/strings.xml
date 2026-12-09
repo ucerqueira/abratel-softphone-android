@@ -201,6 +201,7 @@
     <string name="assistant_recover_phone_number_account_unavailable_no_push_warning">Push notifications do not seem to be available on your device, but they are mandatory for recovering a phone number account in the mobile app.</string>
 
     <!-- Main navigation items -->
+    <string name="abratel_bottom_navigation_dial_label">Dial</string>
     <string name="bottom_navigation_contacts_label">Contacts</string>
     <string name="bottom_navigation_calls_label">Calls</string>
     <string name="bottom_navigation_conversations_label">Conversations</string>

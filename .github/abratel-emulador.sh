@@ -80,6 +80,104 @@ if [ -n "$PROV_URL" ]; then
   textos_da_tela tela4-ui.xml
 fi
 
+# Sem link de provisionamento: conta fictícia (sem registro, servida pelo próprio runner) só para sair do
+# assistente e ver a tela inicial do app (aba Discar), trocar de aba e digitar. Nada aqui reprova o teste,
+# a não ser o app cair (verificado abaixo, no logcat completo).
+toca() {
+  # $1 = texto exato do elemento na tela
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml toque-ui.xml >/dev/null 2>&1 || return 1
+  XY=$(python3 -c '
+import re, sys
+alvo = sys.argv[1]
+for no in re.findall(r"<node [^>]*>", open("toque-ui.xml", encoding="utf-8").read()):
+    t = re.search(r" text=\"([^\"]*)\"", no)
+    b = re.search(r" bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", no)
+    if t and b and t.group(1) == alvo:
+        x1, y1, x2, y2 = map(int, b.groups())
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+' "$1")
+  rm -f toque-ui.xml
+  [ -n "$XY" ] || { echo "::warning::elemento [$1] não encontrado na tela"; return 1; }
+  adb shell input tap $XY
+  sleep 3
+}
+foto() {
+  adb shell screencap -p /sdcard/t.png && adb pull /sdcard/t.png "$1" >/dev/null 2>&1 || true
+}
+if [ -z "$PROV_URL" ]; then
+  echo "== conta fictícia para ver a tela inicial (aba Discar)"
+  adb logcat -d > logcat-antes-da-conta.txt
+  mkdir -p "$RUNNER_TEMP/abratel-conta"
+  cat > "$RUNNER_TEMP/abratel-conta/conta.xml" <<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<config xmlns="http://www.linphone.org/xsds/lpconfig.xsd">
+  <section name="proxy_0">
+    <entry name="reg_proxy" overwrite="true">&lt;sip:teste.invalid;transport=udp&gt;</entry>
+    <entry name="reg_identity" overwrite="true">"Teste" &lt;sip:1000@teste.invalid&gt;</entry>
+    <entry name="reg_sendregister" overwrite="true">0</entry>
+  </section>
+</config>
+XML
+  python3 -m http.server 8765 --bind 0.0.0.0 --directory "$RUNNER_TEMP/abratel-conta" >/dev/null 2>&1 &
+  SERVIDOR=$!
+  sleep 2
+  # Sem o pedido de dispensa da economia de bateria por cima da tela
+  adb shell dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1 || true
+  adb shell am start -W -a android.intent.action.VIEW -d "linphone-config:http://10.0.2.2:8765/conta.xml" -p $PKG >/dev/null 2>&1 \
+    || echo "::warning::am start retornou erro"
+  for i in $(seq 1 20); do
+    sleep 2
+    adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -q "provisioning state" && break
+  done
+  adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "provisioning state \[[A-Za-z]*\]" | uniq -c
+  kill $SERVIDOR 2>/dev/null || true
+  sleep 3
+  adb shell am force-stop $PKG
+  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  sleep 20
+  foto tela5-inicial.png
+  echo "== textos na tela inicial (abertura a frio)"
+  textos_da_tela tela5-ui.xml
+  if grep -q 'text="Dial"' tela5-ui.xml 2>/dev/null && grep -q 'text="#"' tela5-ui.xml 2>/dev/null; then
+    echo "TELA INICIAL: aba Discar com o teclado"
+    # Troca de aba e volta
+    toca "Calls" && foto tela6-chamadas.png
+    toca "Contacts" && foto tela7-contatos.png
+    toca "Dial"
+    # Digita no teclado da tela
+    for d in 3 2 3 7 "*" "#" 0; do toca "$d" >/dev/null; done
+    foto tela8-discar-digitado.png
+    echo "== textos na aba Discar depois de digitar 3237*#0"
+    textos_da_tela tela8-ui.xml
+    # Tema escuro e aparelho deitado
+    adb shell cmd uimode night yes >/dev/null 2>&1; sleep 6
+    foto tela9-discar-escuro.png
+    adb shell settings put system accelerometer_rotation 0
+    adb shell settings put system user_rotation 1; sleep 6
+    foto tela10-discar-deitado-escuro.png
+    adb shell cmd uimode night no >/dev/null 2>&1; sleep 6
+    foto tela11-discar-deitado.png
+    toca "Calls" && foto tela12-chamadas-deitado.png
+    toca "Dial"
+    adb shell settings put system user_rotation 0; sleep 6
+    # Sair e abrir de novo estando em outra aba: tem que abrir na aba Discar
+    toca "Contacts"
+    adb shell am force-stop $PKG
+    adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+    sleep 15
+    foto tela13-reaberto.png
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml tela13-ui.xml >/dev/null 2>&1 || true
+    if grep -q 'text="#"' tela13-ui.xml 2>/dev/null; then
+      echo "REABERTURA: abriu na aba Discar (estava em Contatos)"
+    else
+      echo "::warning::depois de reabrir o app não está na aba Discar"
+    fi
+  else
+    echo "::warning::a tela inicial não mostrou a aba Discar (conta fictícia não aplicada?)"
+  fi
+fi
+
 adb logcat -d > logcat-full.txt
 limpa logcat*.txt tela*.xml
 grep -n -A40 "FATAL EXCEPTION" logcat*.txt | head -150 || true

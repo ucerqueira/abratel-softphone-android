@@ -3,7 +3,15 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main_nav_graph"
-    app:startDestination="@id/historyListFragment">
+    app:startDestination="@id/abratelDialerFragment">
+
+    <!-- Abratel: "Dial" tab (keypad only), the screen the app always opens on; navigation to/from the
+         other top-level screens is done in AbstractMainFragment.abratelGoToTopLevelFragment() -->
+    <fragment
+        android:id="@+id/abratelDialerFragment"
+        android:name="org.linphone.ui.main.dialer.AbratelDialerFragment"
+        android:label="AbratelDialerFragment"
+        tools:layout="@layout/abratel_dialer_fragment" />
 
     <fragment
         android:id="@+id/contactsListFragment"

@@ -10,4 +10,8 @@
     <dimen name="top_bar_rounded_corner_radius">0dp</dimen>
 
     <dimen name="chat_bubble_big_image_max_size">175dp</dimen>
+
+    <!-- Abratel: numpad of the "Dial" tab -->
+    <integer name="abratel_dialer_numpad_columns">6</integer>
+    <dimen name="abratel_dialer_key_height">52dp</dimen>
 </resources>

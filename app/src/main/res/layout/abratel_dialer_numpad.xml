@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Abratel: content of the "Dial" tab: the number being typed and the numpad, nothing else.
+     Same keys (call_numpad_digit*), NumpadModel and colours as upstream's start_call_numpad_bottom_sheet,
+     but always visible (not a bottom sheet) and with the number of columns depending on the screen. -->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:bind="http://schemas.android.com/tools">
+
+    <data>
+        <variable
+            name="viewModel"
+            type="org.linphone.ui.main.dialer.AbratelDialerViewModel" />
+    </data>
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layoutDirection="ltr">
+
+            <!-- Single line, text size is adjusted in AbratelDialerFragment; only what the numpad can type -->
+            <androidx.appcompat.widget.AppCompatEditText
+                style="@style/default_text_style"
+                android:id="@+id/dialed_number"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="20dp"
+                android:layout_marginEnd="20dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="8dp"
+                android:background="@null"
+                android:gravity="center"
+                android:inputType="phone"
+                android:digits="0123456789*#+"
+                android:importantForAutofill="no"
+                android:text="@={viewModel.dialedNumber}"
+                android:textSize="24sp"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:contentDescription="@string/abratel_bottom_navigation_dial_label"
+                app:layout_constraintHeight_min="48dp"
+                app:layout_constraintWidth_max="@dimen/text_input_max_width"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toTopOf="@id/flow" />
+
+            <androidx.constraintlayout.helper.widget.Flow
+                android:id="@+id/flow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="10dp"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintBottom_toTopOf="@id/call"
+                app:flow_horizontalStyle="spread"
+                app:flow_wrapMode="aligned"
+                app:flow_verticalGap="10dp"
+                app:flow_horizontalGap="10dp"
+                app:flow_maxElementsWrap="@integer/abratel_dialer_numpad_columns"
+                app:constraint_referenced_ids="digit_1, digit_2, digit_3, digit_4, digit_5, digit_6, digit_7, digit_8, digit_9, digit_star, digit_0, digit_sharp" />
+
+            <include
+                android:id="@+id/digit_1"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/abratel_dialer_key_height"
+                layout="@layout/call_numpad_digit_with_voicemail"
+                bind:digit="@{`1`}"
+                bind:model="@{viewModel.numpadModel}"
+                app:layout_constraintWidth_max="@dimen/call_dtmf_button_max_width"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintStart_toStartOf="parent" />
+
+            <include
+                android:id="@+id/digit_2"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/abratel_dialer_key_height"
+                layout="@layout/call_numpad_digit_with_letters"
+                bind:digit="@{`2`}"
+                bind:letters="@{`abc`}"
+                bind:model="@{viewModel.numpadModel}"
+                app:layout_constraintWidth_max="@dimen/call_dtmf_button_max_width"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintStart_toStartOf="parent" />
+
+            <include
+                android:id="@+id/digit_3"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/abratel_dialer_key_height"
+                layout="@layout/call_numpad_digit_with_letters"
+                bind:digit="@{`3`}"
+                bind:letters="@{`def`}"
+                bind:model="@{viewModel.numpadModel}"
+                app:layout_constraintWidth_max="@dimen/call_dtmf_button_max_width"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintStart_toStartOf="parent" />
+
+            <include
+                android:id="@+id/digit_4"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/abratel_dialer_key_height"
+                layout="@layout/call_numpad_digit_with_letters"
+                bind:digit="@{`4`}"
+                bind:letters="@{`ghi`}"
+                bind:model="@{viewModel.numpadModel}"
+                app:layout_constraintWidth_max="@dimen/call_dtmf_button_max_width"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintStart_toStartOf="parent" />
+
+            <include
+                android:id="@+id/digit_5"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/abratel_dialer_key_height"
+                layout="@layout/call_numpad_digit_with_letters"
+                bind:digit="@{`5`}"
+                bind:letters="@{`jkl`}"
+                bind:model="@{viewModel.numpadModel}"
+                app:layout_constraintWidth_max="@dimen/call_dtmf_button_max_width"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintStart_toStartOf="parent" />
+
+            <include
+                android:id="@+id/digit_6"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/abratel_dialer_key_height"
+                layout="@layout/call_numpad_digit_with_letters"
+                bind:digit="@{`6`}"
+                bind:letters="@{`mno`}"
+                bind:model="@{viewModel.numpadModel}"
+                app:layout_constraintWidth_max="@dimen/call_dtmf_button_max_width"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintStart_toStartOf="parent" />
+
+            <include
+                android:id="@+id/digit_7"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/abratel_dialer_key_height"
+                layout="@layout/call_numpad_digit_with_letters"
+                bind:digit="@{`7`}"
+                bind:letters="@{`pqrs`}"
+                bind:model="@{viewModel.numpadModel}"
+                app:layout_constraintWidth_max="@dimen/call_dtmf_button_max_width"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintStart_toStartOf="parent" />
+
+            <include
+                android:id="@+id/digit_8"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/abratel_dialer_key_height"
+                layout="@layout/call_numpad_digit_with_letters"
+                bind:digit="@{`8`}"
+                bind:letters="@{`tuv`}"
+                bind:model="@{viewModel.numpadModel}"
+                app:layout_constraintWidth_max="@dimen/call_dtmf_button_max_width"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintStart_toStartOf="parent" />
+
+            <include
+                android:id="@+id/digit_9"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/abratel_dialer_key_height"
+                layout="@layout/call_numpad_digit_with_letters"
+                bind:digit="@{`9`}"
+                bind:letters="@{`wxyz`}"
+                bind:model="@{viewModel.numpadModel}"
+                app:layout_constraintWidth_max="@dimen/call_dtmf_button_max_width"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintStart_toStartOf="parent" />
+
+            <include
+                android:id="@+id/digit_star"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/abratel_dialer_key_height"
+                layout="@layout/call_numpad_digit"
+                bind:digit="@{`*`}"
+                bind:model="@{viewModel.numpadModel}"
+                app:layout_constraintWidth_max="@dimen/call_dtmf_button_max_width"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintStart_toStartOf="parent" />
+
+            <include
+                android:id="@+id/digit_0"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/abratel_dialer_key_height"
+                layout="@layout/call_numpad_digit_with_plus"
+                bind:digit="@{`0`}"
+                bind:model="@{viewModel.numpadModel}"
+                app:layout_constraintWidth_max="@dimen/call_dtmf_button_max_width"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintStart_toStartOf="parent" />
+
+            <include
+                android:id="@+id/digit_sharp"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/abratel_dialer_key_height"
+                layout="@layout/call_numpad_digit"
+                bind:digit="@{`#`}"
+                bind:model="@{viewModel.numpadModel}"
+                app:layout_constraintWidth_max="@dimen/call_dtmf_button_max_width"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintStart_toStartOf="parent" />
+
+            <ImageView
+                android:id="@+id/call"
+                android:onClick="@{() -> viewModel.numpadModel.onCallClicked()}"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/call_button_size"
+                android:layout_marginBottom="12dp"
+                android:paddingStart="30dp"
+                android:paddingTop="15dp"
+                android:paddingEnd="30dp"
+                android:paddingBottom="15dp"
+                android:src="@drawable/phone"
+                android:contentDescription="@string/content_description_call_start"
+                android:elevation="3dp"
+                android:background="@drawable/abratel_call_button_background"
+                app:tint="@color/bc_white"
+                app:layout_constraintStart_toStartOf="@id/digit_0"
+                app:layout_constraintEnd_toEndOf="@id/digit_0"
+                app:layout_constraintBottom_toBottomOf="parent" />
+
+            <ImageView
+                android:id="@+id/backspace"
+                android:onClick="@{() -> viewModel.numpadModel.onBackspaceClicked()}"
+                android:onLongClick="@{() -> viewModel.numpadModel.onBackspaceLongClicked()}"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/call_button_size"
+                android:src="@drawable/backspace_fill"
+                android:contentDescription="@string/content_description_erase_last_input"
+                android:padding="15dp"
+                android:background="@drawable/in_call_numpad_button_background"
+                app:layout_constraintStart_toStartOf="@id/digit_sharp"
+                app:layout_constraintEnd_toEndOf="@id/digit_sharp"
+                app:layout_constraintTop_toTopOf="@id/call"
+                app:tint="?attr/color_abratel_key_text" />
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+    </androidx.core.widget.NestedScrollView>
+
+</layout>

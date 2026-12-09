@@ -26,6 +26,7 @@ import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.UiThread
 import androidx.core.view.doOnLayout
@@ -57,6 +58,28 @@ class StartCallFragment : GenericAddressPickerFragment() {
         // Abratel: text size (sp) of the number being typed, shrinks from max to min as digits are added
         private const val ABRATEL_DIAL_TEXT_MAX_SP = 24f
         private const val ABRATEL_DIAL_TEXT_MIN_SP = 14f
+
+        // Abratel: biggest text size (between max and min) with which the typed number fits in the field;
+        // below the minimum the single line field scrolls, keeping the last digits visible
+        // (also used by the "Dial" tab, AbratelDialerFragment)
+        fun abratelFitDialedNumber(field: TextView) {
+            val text = field.text?.toString().orEmpty()
+            val available = field.width - field.compoundPaddingLeft - field.compoundPaddingRight
+            var size = if (text.isEmpty()) ABRATEL_DIAL_TEXT_MIN_SP else ABRATEL_DIAL_TEXT_MAX_SP
+            val metrics = field.resources.displayMetrics
+            if (text.isNotEmpty() && available > 0) {
+                val paint = TextPaint(field.paint)
+                while (size > ABRATEL_DIAL_TEXT_MIN_SP) {
+                    paint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, metrics)
+                    if (paint.measureText(text) <= available) break
+                    size -= 1f
+                }
+            }
+            val pixels = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, metrics)
+            if (field.textSize != pixels) {
+                field.setTextSize(TypedValue.COMPLEX_UNIT_PX, pixels)
+            }
+        }
     }
 
     private lateinit var binding: StartCallFragmentBinding
@@ -98,28 +121,6 @@ class StartCallFragment : GenericAddressPickerFragment() {
     ): View {
         binding = StartCallFragmentBinding.inflate(layoutInflater)
         return binding.root
-    }
-
-    // Abratel: biggest text size (between max and min) with which the typed number fits in the field;
-    // below the minimum the single line field scrolls, keeping the last digits visible
-    private fun abratelFitDialedNumber() {
-        val field = binding.searchBar
-        val text = field.text?.toString().orEmpty()
-        val available = field.width - field.compoundPaddingLeft - field.compoundPaddingRight
-        var size = if (text.isEmpty()) ABRATEL_DIAL_TEXT_MIN_SP else ABRATEL_DIAL_TEXT_MAX_SP
-        if (text.isNotEmpty() && available > 0) {
-            val paint = TextPaint(field.paint)
-            val metrics = resources.displayMetrics
-            while (size > ABRATEL_DIAL_TEXT_MIN_SP) {
-                paint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, metrics)
-                if (paint.measureText(text) <= available) break
-                size -= 1f
-            }
-        }
-        val pixels = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, resources.displayMetrics)
-        if (field.textSize != pixels) {
-            field.setTextSize(TypedValue.COMPLEX_UNIT_PX, pixels)
-        }
     }
 
     @SuppressLint("SetTextI18n")
@@ -177,8 +178,8 @@ class StartCallFragment : GenericAddressPickerFragment() {
         }
 
         // Abratel: the typed number always stays on one line, the text shrinks to fit the field
-        binding.searchBar.doAfterTextChanged { abratelFitDialedNumber() }
-        binding.searchBar.doOnLayout { abratelFitDialedNumber() }
+        binding.searchBar.doAfterTextChanged { abratelFitDialedNumber(binding.searchBar) }
+        binding.searchBar.doOnLayout { abratelFitDialedNumber(binding.searchBar) }
 
         viewModel.removedCharacterAtCurrentPositionEvent.observe(viewLifecycleOwner) {
             it.consume {

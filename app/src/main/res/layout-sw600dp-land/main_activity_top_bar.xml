@@ -19,6 +19,10 @@
         <variable
             name="extraActionEnabled"
             type="Boolean" />
+        <!-- Abratel: the "Dial" tab has nothing to search -->
+        <variable
+            name="abratelHideSearch"
+            type="Boolean" />
         <variable
             name="viewModel"
             type="org.linphone.ui.main.viewmodel.AbstractMainViewModel" />
@@ -32,7 +36,7 @@
         <androidx.constraintlayout.widget.Group
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            app:constraint_referenced_ids="drawer_menu, title, search_toggle"
+            app:constraint_referenced_ids="drawer_menu, title"
             android:visibility="@{viewModel.searchBarVisible ? View.GONE : View.VISIBLE}" />
 
         <androidx.constraintlayout.widget.Group
@@ -86,6 +90,7 @@
             android:layout_height="0dp"
             android:layout_marginEnd="5dp"
             android:src="@drawable/magnifying_glass"
+            android:visibility="@{viewModel.searchBarVisible || abratelHideSearch ? View.GONE : View.VISIBLE}"
             android:contentDescription="@string/content_description_open_filter"
             app:layout_constraintEnd_toStartOf="@id/extra_action"
             app:layout_constraintTop_toTopOf="parent"

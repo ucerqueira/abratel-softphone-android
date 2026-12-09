@@ -31,6 +31,7 @@ import androidx.annotation.IdRes
 import androidx.annotation.UiThread
 import androidx.core.view.doOnPreDraw
 import androidx.navigation.NavDirections
+import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
 import androidx.slidingpanelayout.widget.SlidingPaneLayout
 import com.google.android.material.textfield.TextInputLayout
@@ -141,6 +142,16 @@ abstract class AbstractMainFragment : GenericMainFragment() {
             sharedViewModel.refreshDrawerMenuAccountsListEvent.value = Event(false)
         }
 
+        // Abratel: "Dial" tab
+        viewModel.abratelNavigateToDialEvent.observe(viewLifecycleOwner) {
+            it.consume {
+                if (currentFragmentId != R.id.abratelDialerFragment) {
+                    Log.i("$TAG Navigating to dialer")
+                    abratelGoToTopLevelFragment(R.id.abratelDialerFragment)
+                }
+            }
+        }
+
         viewModel.navigateToContactsEvent.observe(viewLifecycleOwner) {
             it.consume {
                 if (currentFragmentId != R.id.contactsListFragment) {
@@ -184,6 +195,7 @@ abstract class AbstractMainFragment : GenericMainFragment() {
             viewModel.callsSelected.value = it == R.id.historyListFragment
             viewModel.conversationsSelected.value = it == R.id.conversationsListFragment
             viewModel.meetingsSelected.value = it == R.id.meetingsListFragment
+            viewModel.abratelDialSelected.value = it == R.id.abratelDialerFragment
         }
 
         sharedViewModel.resetMissedCallsCountEvent.observe(viewLifecycleOwner) {
@@ -211,6 +223,12 @@ abstract class AbstractMainFragment : GenericMainFragment() {
 
         initSlidingPane(slidingPane)
         initSearchBar(topBar.search)
+        initNavigation(fragmentId)
+    }
+
+    // Abratel: for the "Dial" tab, a top-level screen without sliding pane (no detail) nor search
+    fun abratelInitViews(navBar: BottomNavBarBinding, @IdRes fragmentId: Int) {
+        navigationBar = navBar.root
         initNavigation(fragmentId)
     }
 
@@ -354,6 +372,10 @@ abstract class AbstractMainFragment : GenericMainFragment() {
     private fun goToContactsList() {
         Log.i("$TAG Navigating to contacts list")
         when (currentFragmentId) {
+            R.id.abratelDialerFragment -> {
+                Log.i("$TAG Leaving dialer")
+                abratelGoToTopLevelFragment(R.id.contactsListFragment)
+            }
             R.id.conversationsListFragment -> {
                 Log.i("$TAG Leaving conversations list")
                 val action = ConversationsListFragmentDirections.actionConversationsListFragmentToContactsListFragment()
@@ -375,6 +397,10 @@ abstract class AbstractMainFragment : GenericMainFragment() {
     private fun goToHistoryList() {
         Log.i("$TAG Navigating to history list")
         when (currentFragmentId) {
+            R.id.abratelDialerFragment -> {
+                Log.i("$TAG Leaving dialer")
+                abratelGoToTopLevelFragment(R.id.historyListFragment)
+            }
             R.id.conversationsListFragment -> {
                 Log.i("$TAG Leaving conversations list")
                 val action = ConversationsListFragmentDirections.actionConversationsListFragmentToHistoryListFragment()
@@ -396,6 +422,10 @@ abstract class AbstractMainFragment : GenericMainFragment() {
     private fun goToConversationsList() {
         Log.i("$TAG Navigating to conversations list")
         when (currentFragmentId) {
+            R.id.abratelDialerFragment -> {
+                Log.i("$TAG Leaving dialer")
+                abratelGoToTopLevelFragment(R.id.conversationsListFragment)
+            }
             R.id.contactsListFragment -> {
                 Log.i("$TAG Leaving contacts list")
                 val action = ContactsListFragmentDirections.actionContactsListFragmentToConversationsListFragment()
@@ -417,6 +447,10 @@ abstract class AbstractMainFragment : GenericMainFragment() {
     private fun goToMeetingsList() {
         Log.i("$TAG Navigating to meetings list")
         when (currentFragmentId) {
+            R.id.abratelDialerFragment -> {
+                Log.i("$TAG Leaving dialer")
+                abratelGoToTopLevelFragment(R.id.meetingsListFragment)
+            }
             R.id.conversationsListFragment -> {
                 Log.i("$TAG Leaving conversations list")
                 val action = ConversationsListFragmentDirections.actionConversationsListFragmentToMeetingsListFragment()
@@ -432,6 +466,20 @@ abstract class AbstractMainFragment : GenericMainFragment() {
                 val action = HistoryListFragmentDirections.actionHistoryListFragmentToMeetingsListFragment()
                 navigateTo(action)
             }
+        }
+    }
+
+    // Abratel: same as the nav graph actions between top-level screens (the new screen replaces the
+    // current one in the back stack), used to/from the "Dial" tab without one action per pair of screens
+    private fun abratelGoToTopLevelFragment(@IdRes destination: Int) {
+        try {
+            val navOptions = NavOptions.Builder()
+                .setPopUpTo(currentFragmentId, true)
+                .setLaunchSingleTop(true)
+                .build()
+            findNavController().navigate(destination, null, navOptions)
+        } catch (e: Exception) {
+            Log.e("$TAG Failed to navigate: $e")
         }
     }
 

@@ -175,6 +175,7 @@
     <string name="assistant_forgotten_password_message">Você criou sua conta usando:</string>
     <string name="assistant_recover_email_account_label">Um e-mail</string>
     <string name="assistant_recover_phone_number_account_label">Um número de telefone</string>
+    <string name="abratel_bottom_navigation_dial_label">Discar</string>
     <string name="bottom_navigation_contacts_label">Contatos</string>
     <string name="bottom_navigation_calls_label">Chamadas</string>
     <string name="bottom_navigation_conversations_label">Conversas</string>

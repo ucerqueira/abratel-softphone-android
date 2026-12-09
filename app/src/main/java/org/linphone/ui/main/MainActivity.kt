@@ -89,6 +89,9 @@ class MainActivity : GenericActivity() {
         private const val CHAT_FRAGMENT_ID = 3
         private const val MEETINGS_FRAGMENT_ID = 4
 
+        // Abratel: see goToLatestVisitedFragment()
+        private const val ABRATEL_NO_DEFAULT_FRAGMENT_ID = 0
+
         const val ARGUMENTS_CHAT = "Chat"
         const val ARGUMENTS_CONVERSATION_ID = "ConversationId"
     }
@@ -576,19 +579,24 @@ class MainActivity : GenericActivity() {
                     viewModel.mainIntentHandled = true
                 }
 
-                // Abratel: app opens on the dialer (history stays below it in the back stack)
-                if (findNavController().currentDestination?.id == R.id.historyListFragment) {
+                // Abratel: the app always opens on the "Dial" tab (start destination of the nav graph);
+                // navigating is only needed when Android restored another screen (activity or process
+                // killed while in background)
+                val navController = findNavController()
+                if (navController.currentDestination?.id != R.id.abratelDialerFragment) {
                     Log.i("$TAG Navigating to dialer as landing screen")
-                    findNavController().navigate(R.id.action_historyListFragment_to_startCallFragment)
-                    navigatedToDefaultFragment = true
-                    return
+                    val navOptions = NavOptions.Builder()
+                        .setPopUpTo(R.id.main_nav_graph, true)
+                        .setLaunchSingleTop(true)
+                        .build()
+                    navController.navigate(R.id.abratelDialerFragment, null, navOptions)
                 }
+                navigatedToDefaultFragment = true
+                return
             }
 
-            val defaultFragmentId = getPreferences(MODE_PRIVATE).getInt(
-                DEFAULT_FRAGMENT_KEY,
-                HISTORY_FRAGMENT_ID
-            )
+            // Abratel: the last visited tab (still stored in onPause) is never restored at startup
+            val defaultFragmentId = ABRATEL_NO_DEFAULT_FRAGMENT_ID
             Log.i(
                 "$TAG Trying to navigate to set default destination [$defaultFragmentId]"
             )

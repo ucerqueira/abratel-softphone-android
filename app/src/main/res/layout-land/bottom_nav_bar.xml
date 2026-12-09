@@ -18,20 +18,21 @@
         android:elevation="16dp"
         android:background="?attr/color_background_contrast_in_dark_mode">
 
+        <!-- Abratel: "Dial" tab first (keypad only), then Calls and Contacts -->
         <androidx.appcompat.widget.AppCompatTextView
             style="@style/bottom_nav_bar_label_style"
-            android:id="@+id/contacts"
-            android:onClick="@{() -> viewModel.navigateToContacts()}"
+            android:id="@+id/dial"
+            android:onClick="@{() -> viewModel.abratelNavigateToDial()}"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:paddingTop="5dp"
             android:paddingBottom="5dp"
-            android:drawableTop="@drawable/address_book"
+            android:drawableTop="@drawable/numpad"
             android:drawablePadding="10dp"
-            android:drawableTint="@{viewModel.contactsSelected ? @color/main1_500 : @color/main2_600, default=@color/main2_600}"
+            android:drawableTint="@{viewModel.abratelDialSelected ? @color/main1_500 : @color/main2_600, default=@color/main2_600}"
             android:background="@drawable/squircle_transparent_button_background"
-            android:text="@string/bottom_navigation_contacts_label"
-            textFont="@{viewModel.contactsSelected ? NotoSansFont.NotoSansBold : NotoSansFont.NotoSansRegular}"
+            android:text="@string/abratel_bottom_navigation_dial_label"
+            textFont="@{viewModel.abratelDialSelected ? NotoSansFont.NotoSansBold : NotoSansFont.NotoSansRegular}"
             app:layout_constraintBottom_toTopOf="@id/calls"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
@@ -51,10 +52,10 @@
             android:background="@drawable/squircle_transparent_button_background"
             android:text="@string/bottom_navigation_calls_label"
             textFont="@{viewModel.callsSelected ? NotoSansFont.NotoSansBold : NotoSansFont.NotoSansRegular}"
-            app:layout_constraintBottom_toTopOf="@id/conversations"
+            app:layout_constraintBottom_toTopOf="@id/contacts"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/contacts" />
+            app:layout_constraintTop_toBottomOf="@id/dial" />
 
         <androidx.appcompat.widget.AppCompatTextView
             style="@style/unread_count_text_style"
@@ -67,6 +68,25 @@
             android:visibility="@{viewModel.missedCallsCount > 0 ? View.VISIBLE : View.GONE}"
             app:layout_constraintTop_toTopOf="@id/calls"
             app:layout_constraintEnd_toEndOf="@id/calls"/>
+
+        <androidx.appcompat.widget.AppCompatTextView
+            style="@style/bottom_nav_bar_label_style"
+            android:id="@+id/contacts"
+            android:onClick="@{() -> viewModel.navigateToContacts()}"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:paddingTop="5dp"
+            android:paddingBottom="5dp"
+            android:drawableTop="@drawable/address_book"
+            android:drawablePadding="10dp"
+            android:drawableTint="@{viewModel.contactsSelected ? @color/main1_500 : @color/main2_600, default=@color/main2_600}"
+            android:background="@drawable/squircle_transparent_button_background"
+            android:text="@string/bottom_navigation_contacts_label"
+            textFont="@{viewModel.contactsSelected ? NotoSansFont.NotoSansBold : NotoSansFont.NotoSansRegular}"
+            app:layout_constraintBottom_toTopOf="@id/conversations"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/calls" />
 
         <androidx.appcompat.widget.AppCompatTextView
             style="@style/bottom_nav_bar_label_style"
@@ -86,7 +106,7 @@
             app:layout_constraintBottom_toTopOf="@id/meetings"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/calls" />
+            app:layout_constraintTop_toBottomOf="@id/contacts" />
 
         <androidx.appcompat.widget.AppCompatTextView
             style="@style/unread_count_text_style"
