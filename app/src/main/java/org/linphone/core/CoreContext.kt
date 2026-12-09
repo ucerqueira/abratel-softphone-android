@@ -751,6 +751,9 @@ class CoreContext
             core.config.setBool("ui", "abratel_contacts_filter_reset", true)
         }
 
+        // Abratel: push notifications (Firebase) for accounts registered on the Abratel PBX
+        abratelEnablePushNotifications()
+
         computeUserAgent()
         Log.i("$TAG Core has been configured with user-agent [${core.userAgent}], starting it")
         core.start()
@@ -1303,6 +1306,22 @@ class CoreContext
                 newIdentity.port = 0
                 clone.identityAddress = newIdentity
                 Log.w("$TAG Found account with identity address [${identity.asStringUriOnly()}] that contains port information in domain, removing port information in new identity [${newIdentity.asStringUriOnly()}]")
+                account.params = clone
+            }
+        }
+    }
+
+    // Abratel: the PBX wakes the phone through Firebase before ringing it, so accounts on the
+    // push-compatible domains ([app] push_notification_domains) must advertise their push token
+    @WorkerThread
+    private fun abratelEnablePushNotifications() {
+        for (account in core.accountList) {
+            val params = account.params
+            val pushAvailableForDomain = params.identityAddress?.domain in corePreferences.pushNotificationCompatibleDomains
+            if (pushAvailableForDomain && !params.pushNotificationAllowed) {
+                val clone = params.clone()
+                clone.pushNotificationAllowed = true
+                Log.i("$TAG Abratel: enabling push notifications for account [${params.identityAddress?.asStringUriOnly()}]")
                 account.params = clone
             }
         }

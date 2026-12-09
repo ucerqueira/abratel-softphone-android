@@ -48,6 +48,8 @@ store_friends=0
 
 [app]
 record_aware=1
+# Abratel: accounts on the Abratel PBX use Firebase push (the PBX wakes the phone before ringing)
+push_notification_domains=pbx.abratel.com.br
 
 [lime]
 lime_update_threshold=86400
