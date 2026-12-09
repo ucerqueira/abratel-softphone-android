@@ -203,7 +203,7 @@
     <!-- Main navigation items -->
     <string name="abratel_bottom_navigation_dial_label">Dial</string>
     <string name="bottom_navigation_contacts_label">Contacts</string>
-    <string name="bottom_navigation_calls_label">Calls</string>
+    <string name="bottom_navigation_calls_label">History</string>
     <string name="bottom_navigation_conversations_label">Conversations</string>
     <string name="bottom_navigation_meetings_label">Meetings</string>
 

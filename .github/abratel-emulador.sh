@@ -5,21 +5,23 @@ PKG=br.com.abratel.softphone
 # (exec-out), depois o screencap em arquivo + pull e por fim o console do emulador; descarta arquivo que não seja PNG.
 foto() {
   local destino="$1" tmp="$RUNNER_TEMP/abratel-foto"
+  # Se nenhum jeito funcionou em duas fotos seguidas, não gasta mais tempo do teste tentando
+  [ "${FOTO_FALHAS:-0}" -ge 2 ] && return 0
   rm -f "$destino"
-  timeout 30 adb exec-out screencap -p > "$destino" 2>/dev/null || true
+  timeout 15 adb exec-out screencap -p > "$destino" 2>/dev/null || true
   if ! png_ok "$destino"; then
     rm -f "$destino"
-    timeout 30 adb shell screencap -p /sdcard/t.png >/dev/null 2>&1 && timeout 30 adb pull /sdcard/t.png "$destino" >/dev/null 2>&1 || true
+    timeout 15 adb shell screencap -p /sdcard/t.png >/dev/null 2>&1 && timeout 15 adb pull /sdcard/t.png "$destino" >/dev/null 2>&1 || true
   fi
   if ! png_ok "$destino"; then
     rm -rf "$tmp"; mkdir -p "$tmp"
-    timeout 30 adb emu screenrecord screenshot "$tmp" >/dev/null 2>&1 || true
+    timeout 15 adb emu screenrecord screenshot "$tmp" >/dev/null 2>&1 || true
     sleep 2
     local f; f=$(ls "$tmp"/*.png 2>/dev/null | head -1)
     rm -f "$destino"
     [ -n "$f" ] && cp "$f" "$destino"
   fi
-  if png_ok "$destino"; then echo "foto: $destino"; else rm -f "$destino"; echo "::warning::sem foto da tela ($destino)"; fi
+  if png_ok "$destino"; then echo "foto: $destino"; FOTO_FALHAS=0; else rm -f "$destino"; FOTO_FALHAS=$(( ${FOTO_FALHAS:-0} + 1 )); echo "::warning::sem foto da tela ($destino)"; fi
   return 0
 }
 png_ok() {
@@ -163,7 +165,7 @@ XML
   if grep -q 'text="Dial"' tela5-ui.xml 2>/dev/null && grep -q 'text="#"' tela5-ui.xml 2>/dev/null; then
     echo "TELA INICIAL: aba Discar com o teclado"
     # Troca de aba e volta
-    toca "Calls" && foto tela6-chamadas.png
+    toca "History" && foto tela6-chamadas.png
     toca "Contacts" && foto tela7-contatos.png
     toca "Dial"
     # Digita no teclado da tela
@@ -179,7 +181,7 @@ XML
     foto tela10-discar-deitado-escuro.png
     adb shell cmd uimode night no >/dev/null 2>&1; sleep 6
     foto tela11-discar-deitado.png
-    toca "Calls" && foto tela12-chamadas-deitado.png
+    toca "History" && foto tela12-chamadas-deitado.png
     toca "Dial"
     adb shell settings put system user_rotation 0; sleep 6
     # Sair e abrir de novo estando em outra aba: tem que abrir na aba Discar

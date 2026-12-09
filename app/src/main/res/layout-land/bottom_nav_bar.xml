@@ -18,7 +18,7 @@
         android:elevation="16dp"
         android:background="?attr/color_background_contrast_in_dark_mode">
 
-        <!-- Abratel: "Dial" tab first (keypad only), then Calls and Contacts -->
+        <!-- Abratel: "Dial" tab first (keypad only), then Contacts and History (the calls tab, with the missed calls badge) -->
         <androidx.appcompat.widget.AppCompatTextView
             style="@style/bottom_nav_bar_label_style"
             android:id="@+id/dial"
@@ -33,41 +33,10 @@
             android:background="@drawable/squircle_transparent_button_background"
             android:text="@string/abratel_bottom_navigation_dial_label"
             textFont="@{viewModel.abratelDialSelected ? NotoSansFont.NotoSansBold : NotoSansFont.NotoSansRegular}"
-            app:layout_constraintBottom_toTopOf="@id/calls"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
-
-        <androidx.appcompat.widget.AppCompatTextView
-            style="@style/bottom_nav_bar_label_style"
-            android:id="@+id/calls"
-            android:onClick="@{() -> viewModel.navigateToHistory()}"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:paddingTop="5dp"
-            android:paddingBottom="5dp"
-            android:drawableTop="@drawable/phone"
-            android:drawableTint="@{viewModel.callsSelected ? @color/main1_500 : @color/main2_600, default=@color/main2_600}"
-            android:drawablePadding="10dp"
-            android:background="@drawable/squircle_transparent_button_background"
-            android:text="@string/bottom_navigation_calls_label"
-            textFont="@{viewModel.callsSelected ? NotoSansFont.NotoSansBold : NotoSansFont.NotoSansRegular}"
             app:layout_constraintBottom_toTopOf="@id/contacts"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/dial" />
-
-        <androidx.appcompat.widget.AppCompatTextView
-            style="@style/unread_count_text_style"
-            android:id="@+id/missed_calls"
-            android:layout_width="@dimen/unread_count_indicator_size"
-            android:layout_height="@dimen/unread_count_indicator_size"
-            android:layout_marginEnd="1dp"
-            android:layout_marginTop="-12dp"
-            android:text="@{String.valueOf(viewModel.missedCallsCount), default=`1`}"
-            android:visibility="@{viewModel.missedCallsCount > 0 ? View.VISIBLE : View.GONE}"
-            app:layout_constraintTop_toTopOf="@id/calls"
-            app:layout_constraintEnd_toEndOf="@id/calls"/>
+            app:layout_constraintTop_toTopOf="parent" />
 
         <androidx.appcompat.widget.AppCompatTextView
             style="@style/bottom_nav_bar_label_style"
@@ -83,10 +52,41 @@
             android:background="@drawable/squircle_transparent_button_background"
             android:text="@string/bottom_navigation_contacts_label"
             textFont="@{viewModel.contactsSelected ? NotoSansFont.NotoSansBold : NotoSansFont.NotoSansRegular}"
+            app:layout_constraintBottom_toTopOf="@id/calls"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/dial" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            style="@style/bottom_nav_bar_label_style"
+            android:id="@+id/calls"
+            android:onClick="@{() -> viewModel.navigateToHistory()}"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:paddingTop="5dp"
+            android:paddingBottom="5dp"
+            android:drawableTop="@drawable/phone"
+            android:drawableTint="@{viewModel.callsSelected ? @color/main1_500 : @color/main2_600, default=@color/main2_600}"
+            android:drawablePadding="10dp"
+            android:background="@drawable/squircle_transparent_button_background"
+            android:text="@string/bottom_navigation_calls_label"
+            textFont="@{viewModel.callsSelected ? NotoSansFont.NotoSansBold : NotoSansFont.NotoSansRegular}"
             app:layout_constraintBottom_toTopOf="@id/conversations"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/calls" />
+            app:layout_constraintTop_toBottomOf="@id/contacts" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            style="@style/unread_count_text_style"
+            android:id="@+id/missed_calls"
+            android:layout_width="@dimen/unread_count_indicator_size"
+            android:layout_height="@dimen/unread_count_indicator_size"
+            android:layout_marginEnd="1dp"
+            android:layout_marginTop="-12dp"
+            android:text="@{String.valueOf(viewModel.missedCallsCount), default=`1`}"
+            android:visibility="@{viewModel.missedCallsCount > 0 ? View.VISIBLE : View.GONE}"
+            app:layout_constraintTop_toTopOf="@id/calls"
+            app:layout_constraintEnd_toEndOf="@id/calls"/>
 
         <androidx.appcompat.widget.AppCompatTextView
             style="@style/bottom_nav_bar_label_style"
@@ -106,7 +106,7 @@
             app:layout_constraintBottom_toTopOf="@id/meetings"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/contacts" />
+            app:layout_constraintTop_toBottomOf="@id/calls" />
 
         <androidx.appcompat.widget.AppCompatTextView
             style="@style/unread_count_text_style"

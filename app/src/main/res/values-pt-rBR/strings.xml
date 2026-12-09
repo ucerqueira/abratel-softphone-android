@@ -177,7 +177,7 @@
     <string name="assistant_recover_phone_number_account_label">Um número de telefone</string>
     <string name="abratel_bottom_navigation_dial_label">Discar</string>
     <string name="bottom_navigation_contacts_label">Contatos</string>
-    <string name="bottom_navigation_calls_label">Chamadas</string>
+    <string name="bottom_navigation_calls_label">Histórico</string>
     <string name="bottom_navigation_conversations_label">Conversas</string>
     <string name="bottom_navigation_meetings_label">Reuniões</string>
     <string name="drawer_menu_manage_account">Gerenciar o perfil</string>
