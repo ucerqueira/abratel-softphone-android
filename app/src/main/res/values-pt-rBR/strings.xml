@@ -884,4 +884,18 @@
     <string name="abratel_battery_xiaomi">Em aparelhos Xiaomi e Redmi, ligue também o \"Início automático\" deste aplicativo nas configurações do celular.</string>
     <string name="abratel_battery_allow">Permitir</string>
     <string name="abratel_battery_later">Agora não</string>
+    <string name="abratel_update_title">Nova versão do &appName; disponível</string>
+    <string name="abratel_update_message">A versão %s está pronta para baixar.</string>
+    <string name="abratel_update_now">Atualizar</string>
+    <string name="abratel_update_later">Depois</string>
+    <string name="abratel_support_title">Falar com o suporte</string>
+    <string name="abratel_support_subtitle">Abra um chamado para o suporte Abratel</string>
+    <string name="abratel_support_hint">Descreva o problema</string>
+    <string name="abratel_support_min_length">Mínimo de 10 caracteres</string>
+    <string name="abratel_support_extension">Chamado para o ramal %s</string>
+    <string name="abratel_support_send">Enviar</string>
+    <string name="abratel_support_cancel">Cancelar</string>
+    <string name="abratel_support_close">Fechar</string>
+    <string name="abratel_support_done">Chamado nº %s aberto. O suporte Abratel vai responder no e-mail do cadastro.</string>
+    <string name="abratel_support_error">Não foi possível enviar agora. Tente de novo ou use o portal.</string>
 </resources>

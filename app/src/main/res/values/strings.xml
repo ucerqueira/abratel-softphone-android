@@ -1089,4 +1089,18 @@
     <string name="abratel_battery_xiaomi">On Xiaomi and Redmi phones, also turn on \"Autostart\" for this app in the phone settings.</string>
     <string name="abratel_battery_allow">Allow</string>
     <string name="abratel_battery_later">Not now</string>
+    <string name="abratel_update_title">New version of &appName; available</string>
+    <string name="abratel_update_message">Version %s is ready to download.</string>
+    <string name="abratel_update_now">Update</string>
+    <string name="abratel_update_later">Later</string>
+    <string name="abratel_support_title">Contact support</string>
+    <string name="abratel_support_subtitle">Open a ticket with Abratel support</string>
+    <string name="abratel_support_hint">Describe the problem</string>
+    <string name="abratel_support_min_length">At least 10 characters</string>
+    <string name="abratel_support_extension">Ticket for extension %s</string>
+    <string name="abratel_support_send">Send</string>
+    <string name="abratel_support_cancel">Cancel</string>
+    <string name="abratel_support_close">Close</string>
+    <string name="abratel_support_done">Ticket no. %s opened. Abratel support will reply to the e-mail on your account.</string>
+    <string name="abratel_support_error">Couldn\'t send right now. Try again or use the portal.</string>
 </resources>

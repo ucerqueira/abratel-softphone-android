@@ -83,6 +83,12 @@ class HelpViewModel
         MutableLiveData()
     }
 
+    // Abratel: true = open the support ticket dialog, false = no support key in this phone's
+    // provisioning yet, open the customer portal instead
+    val abratelSupportEvent: MutableLiveData<Event<Boolean>> by lazy {
+        MutableLiveData()
+    }
+
     val debugLogsCleanedEvent: MutableLiveData<Event<Boolean>> by lazy {
         MutableLiveData()
     }
@@ -176,7 +182,8 @@ class HelpViewModel
 
             printLogsInLogcat.postValue(corePreferences.printLogsInLogcat)
             developerSettingsEnabled.postValue(corePreferences.showDeveloperSettings)
-            checkUpdateAvailable.postValue(corePreferences.checkForUpdateServerUrl.isNotEmpty())
+            // Abratel: no update check against linphone.org, the row is never shown (see AbratelUpdateChecker)
+            checkUpdateAvailable.postValue(false)
             // Abratel: logs contain the whole SIP configuration, no upload/sharing when server info is hidden
             uploadLogsAvailable.postValue(
                 !corePreferences.abratelHideServerInfo && !core.logCollectionUploadServerUrl.isNullOrEmpty()
@@ -222,6 +229,15 @@ class HelpViewModel
         }
     }
 
+    // Abratel: support ticket (the key itself never leaves the Core thread / AbratelSupportViewModel)
+    @UiThread
+    fun abratelSupportClicked() {
+        coreContext.postOnCoreThread { core ->
+            val hasKey = org.linphone.abratel.AbratelSupportViewModel.getSupportKey(core).isNotEmpty()
+            abratelSupportEvent.postValue(Event(hasKey))
+        }
+    }
+
     @UiThread
     fun cleanLogs() {
         coreContext.postOnCoreThread { core ->
@@ -244,6 +260,8 @@ class HelpViewModel
 
     @UiThread
     fun checkForUpdate() {
+        if (checkUpdateAvailable.value != true) return // Abratel: never query linphone.org
+
         val currentVersion = version.value.orEmpty()
         coreContext.postOnCoreThread { core ->
             Log.i("$TAG Checking for update using current version [$currentVersion]")

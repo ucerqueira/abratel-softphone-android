@@ -483,6 +483,9 @@ class MainActivity : GenericActivity() {
         viewModel.updateAccountsAndNetworkReachability()
 
         abratelAskBatteryExemption()
+
+        // Abratel: our own "new version available" notice (at most once a day, never during a call)
+        org.linphone.abratel.AbratelUpdateChecker.checkOnStart(this)
     }
 
     // Abratel: without push notifications the app must stay alive to ring with the screen locked,

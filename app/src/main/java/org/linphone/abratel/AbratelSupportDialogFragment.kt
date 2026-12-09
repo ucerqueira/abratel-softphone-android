@@ -1,0 +1,102 @@
+package org.linphone.abratel
+
+import android.app.Dialog
+import android.content.DialogInterface
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.widget.EditText
+import android.widget.TextView
+import androidx.annotation.UiThread
+import androidx.core.widget.doAfterTextChanged
+import androidx.fragment.app.DialogFragment
+import androidx.lifecycle.ViewModelProvider
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.textfield.TextInputLayout
+import org.linphone.R
+import org.linphone.abratel.AbratelSupportViewModel.State
+
+// Abratel: "Falar com o suporte" dialog of the Help screen, see AbratelSupportViewModel.
+// What was typed is kept when sending fails (and on rotation, by the dialog saved state).
+@UiThread
+class AbratelSupportDialogFragment : DialogFragment() {
+    companion object {
+        const val TAG = "AbratelSupportDialog"
+    }
+
+    private lateinit var viewModel: AbratelSupportViewModel
+
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        viewModel = ViewModelProvider(this)[AbratelSupportViewModel::class.java]
+
+        val builder = MaterialAlertDialogBuilder(requireContext())
+        val view = LayoutInflater.from(builder.context).inflate(R.layout.abratel_support_dialog, null)
+        val extension = view.findViewById<TextView>(R.id.abratel_support_extension)
+        val inputLayout = view.findViewById<TextInputLayout>(R.id.abratel_support_message_layout)
+        val input = view.findViewById<EditText>(R.id.abratel_support_message)
+        val progress = view.findViewById<View>(R.id.abratel_support_progress)
+        val status = view.findViewById<TextView>(R.id.abratel_support_status)
+        val error = view.findViewById<TextView>(R.id.abratel_support_error)
+        inputLayout.counterMaxLength = AbratelSupportViewModel.MESSAGE_MAX_LENGTH
+
+        val dialog = builder
+            .setTitle(R.string.abratel_support_title)
+            .setView(view)
+            // Listeners are set in onShow: the Send button must not close the dialog
+            .setNegativeButton(R.string.abratel_support_cancel, null)
+            .setPositiveButton(R.string.abratel_support_send, null)
+            .create()
+        dialog.setCanceledOnTouchOutside(false)
+
+        var wired = false
+        dialog.setOnShowListener {
+            // Called every time the dialog is displayed again (app back from background), wire it only once
+            if (wired) return@setOnShowListener
+            wired = true
+
+            val send = dialog.getButton(DialogInterface.BUTTON_POSITIVE)
+            val cancel = dialog.getButton(DialogInterface.BUTTON_NEGATIVE)
+
+            fun render() {
+                val state = viewModel.state.value ?: State.Editing
+                val sending = state is State.Sending
+                val done = state is State.Done
+                val length = input.text?.toString().orEmpty().trim().length
+
+                // A ticket being sent can't be cancelled, wait for the answer (10 s at most)
+                isCancelable = !sending
+                cancel.isEnabled = !sending
+                cancel.setText(if (done) R.string.abratel_support_close else R.string.abratel_support_cancel)
+                send.visibility = if (done) View.GONE else View.VISIBLE
+                send.isEnabled = !sending && length >= AbratelSupportViewModel.MESSAGE_MIN_LENGTH &&
+                    length <= AbratelSupportViewModel.MESSAGE_MAX_LENGTH
+                input.isEnabled = !sending
+                inputLayout.visibility = if (done) View.GONE else View.VISIBLE
+                extension.visibility = if (done || extension.text.isNullOrEmpty()) View.GONE else View.VISIBLE
+                progress.visibility = if (sending) View.VISIBLE else View.GONE
+
+                if (state is State.Done) {
+                    status.text = getString(R.string.abratel_support_done, state.ticketNumber)
+                }
+                status.visibility = if (done) View.VISIBLE else View.GONE
+                if (state is State.Failed) {
+                    error.text = state.message ?: getString(R.string.abratel_support_error)
+                }
+                error.visibility = if (state is State.Failed) View.VISIBLE else View.GONE
+            }
+
+            send.setOnClickListener {
+                viewModel.send(input.text?.toString().orEmpty())
+            }
+            input.doAfterTextChanged { render() }
+            viewModel.extension.observe(this) { number ->
+                extension.text = if (number.isNullOrEmpty()) "" else getString(R.string.abratel_support_extension, number)
+                render()
+            }
+            viewModel.state.observe(this) { render() }
+            render()
+        }
+
+        return dialog
+    }
+}

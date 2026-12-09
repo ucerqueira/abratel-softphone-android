@@ -28,6 +28,8 @@ import android.view.ViewGroup
 import androidx.annotation.UiThread
 import androidx.navigation.fragment.findNavController
 import org.linphone.R
+import org.linphone.abratel.AbratelSupportDialogFragment
+import org.linphone.abratel.AbratelSupportViewModel
 import org.linphone.core.tools.Log
 import org.linphone.databinding.HelpFragmentBinding
 import org.linphone.ui.GenericActivity
@@ -94,6 +96,23 @@ class HelpFragment : GenericMainFragment() {
         binding.setTranslateClickListener {
             val url = getString(R.string.website_translate_weblate_url)
             openUrlInBrowser(url)
+        }
+
+        // Abratel: "contact support" opens a ticket (or the portal when this phone has no support key yet)
+        binding.setSupportClickListener {
+            viewModel.abratelSupportClicked()
+        }
+
+        viewModel.abratelSupportEvent.observe(viewLifecycleOwner) {
+            it.consume { hasKey ->
+                if (hasKey) {
+                    if (childFragmentManager.findFragmentByTag(AbratelSupportDialogFragment.TAG) == null) {
+                        AbratelSupportDialogFragment().show(childFragmentManager, AbratelSupportDialogFragment.TAG)
+                    }
+                } else {
+                    openUrlInBrowser(AbratelSupportViewModel.PORTAL_TICKETS_URL)
+                }
+            }
         }
 
         viewModel.newVersionAvailableEvent.observe(viewLifecycleOwner) {

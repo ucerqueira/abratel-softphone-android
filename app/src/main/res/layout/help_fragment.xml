@@ -24,6 +24,9 @@
             name="debugClickListener"
             type="View.OnClickListener" />
         <variable
+            name="supportClickListener"
+            type="View.OnClickListener" />
+        <variable
             name="viewModel"
             type="org.linphone.ui.main.help.viewmodel.HelpViewModel" />
     </data>
@@ -77,6 +80,65 @@
                     android:layout_height="wrap_content"
                     android:paddingBottom="@dimen/screen_bottom_margin">
 
+                    <!-- Abratel: support ticket entry -->
+                    <androidx.constraintlayout.widget.ConstraintLayout
+                        android:id="@+id/abratel_support_section"
+                        android:onClick="@{supportClickListener}"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:layout_marginEnd="16dp"
+                        android:layout_marginTop="16dp"
+                        android:background="@drawable/shape_squircle_white_background"
+                        app:layout_constraintWidth_max="@dimen/section_max_width"
+                        app:layout_constraintTop_toTopOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent">
+
+                        <ImageView
+                            android:id="@+id/abratel_support_icon"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_marginStart="16dp"
+                            android:src="@drawable/headset"
+                            android:contentDescription="@null"
+                            app:tint="?attr/color_main1_500"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintTop_toTopOf="@id/abratel_support_title" />
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            style="@style/header_style"
+                            android:id="@+id/abratel_support_title"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="16dp"
+                            android:layout_marginEnd="16dp"
+                            android:layout_marginTop="16dp"
+                            android:text="@string/abratel_support_title"
+                            android:drawableEnd="@drawable/caret_right"
+                            android:drawablePadding="8dp"
+                            app:drawableTint="?attr/color_main2_500"
+                            app:layout_constraintTop_toTopOf="parent"
+                            app:layout_constraintStart_toEndOf="@id/abratel_support_icon"
+                            app:layout_constraintEnd_toEndOf="parent" />
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            style="@style/default_text_style"
+                            android:id="@+id/abratel_support_subtitle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="16dp"
+                            android:layout_marginEnd="16dp"
+                            android:paddingBottom="16dp"
+                            android:text="@string/abratel_support_subtitle"
+                            android:textSize="14sp"
+                            android:textColor="?attr/color_main2_600"
+                            app:layout_constraintTop_toBottomOf="@id/abratel_support_title"
+                            app:layout_constraintStart_toEndOf="@id/abratel_support_icon"
+                            app:layout_constraintEnd_toEndOf="parent" />
+
+                    </androidx.constraintlayout.widget.ConstraintLayout>
+
                     <androidx.appcompat.widget.AppCompatTextView
                         style="@style/section_header_style"
                         android:id="@+id/about_title"
@@ -88,7 +150,7 @@
                         android:padding="10dp"
                         android:text="@string/help_about_title"
                         app:layout_constraintWidth_max="@dimen/section_max_width"
-                        app:layout_constraintTop_toTopOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/abratel_support_section"
                         app:layout_constraintBottom_toTopOf="@id/about_section"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintEnd_toEndOf="parent" />
