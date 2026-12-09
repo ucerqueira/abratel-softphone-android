@@ -1083,4 +1083,9 @@
     <string name="abratel_transfer_hint">Destination extension</string>
     <string name="abratel_transfer_send">Send</string>
     <string name="abratel_qr_code_expired_or_invalid">QR code expired or invalid. Generate a new one in the portal.</string>
+    <string name="abratel_battery_title">Receive calls with the screen locked</string>
+    <string name="abratel_battery_message">To ring when the phone is locked, allow this app to run without battery restrictions.</string>
+    <string name="abratel_battery_xiaomi">On Xiaomi and Redmi phones, also turn on \"Autostart\" for this app in the phone settings.</string>
+    <string name="abratel_battery_allow">Allow</string>
+    <string name="abratel_battery_later">Not now</string>
 </resources>

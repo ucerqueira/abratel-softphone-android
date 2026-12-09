@@ -878,4 +878,9 @@
     <string name="abratel_transfer_hint">Ramal de destino</string>
     <string name="abratel_transfer_send">Enviar</string>
     <string name="abratel_qr_code_expired_or_invalid">QR code vencido ou inválido. Gere um novo no portal.</string>
+    <string name="abratel_battery_title">Receber chamadas com a tela bloqueada</string>
+    <string name="abratel_battery_message">Para o telefone tocar com a tela bloqueada, permita que este aplicativo funcione sem restrição de bateria.</string>
+    <string name="abratel_battery_xiaomi">Em aparelhos Xiaomi e Redmi, ligue também o \"Início automático\" deste aplicativo nas configurações do celular.</string>
+    <string name="abratel_battery_allow">Permitir</string>
+    <string name="abratel_battery_later">Agora não</string>
 </resources>

@@ -478,6 +478,57 @@ class MainActivity : GenericActivity() {
         viewModel.enableAccountMonitoring(true)
         viewModel.updateMissingPermissionAlert()
         viewModel.updateAccountsAndNetworkReachability()
+
+        abratelAskBatteryExemption()
+    }
+
+    // Abratel: without push notifications the app must stay alive to ring with the screen locked,
+    // so ask (at most twice) to be exempted from battery optimization once an extension is configured
+    private var abratelBatteryDialogShown = false
+
+    private fun abratelAskBatteryExemption() {
+        if (abratelBatteryDialogShown) return
+        val powerManager = getSystemService(POWER_SERVICE) as? android.os.PowerManager ?: return
+        if (powerManager.isIgnoringBatteryOptimizations(packageName)) return
+        val prefs = getSharedPreferences("abratel", MODE_PRIVATE)
+        val asked = prefs.getInt("battery_asked", 0)
+        if (asked >= 2) return
+
+        coreContext.postOnCoreThread { core ->
+            if (core.accountList.isEmpty()) return@postOnCoreThread
+            coreContext.postOnMainThread {
+                if (isFinishing || isDestroyed || abratelBatteryDialogShown) return@postOnMainThread
+                abratelBatteryDialogShown = true
+                prefs.edit { putInt("battery_asked", asked + 1) }
+                val xiaomi = android.os.Build.MANUFACTURER.equals("xiaomi", ignoreCase = true)
+                val message = getString(R.string.abratel_battery_message) +
+                    if (xiaomi) "\n\n" + getString(R.string.abratel_battery_xiaomi) else ""
+                com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.abratel_battery_title)
+                    .setMessage(message)
+                    .setNegativeButton(R.string.abratel_battery_later, null)
+                    .setPositiveButton(R.string.abratel_battery_allow) { _, _ ->
+                        try {
+                            @SuppressLint("BatteryLife")
+                            val intent = Intent(
+                                android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                Uri.parse("package:$packageName")
+                            )
+                            startActivity(intent)
+                        } catch (e: Exception) {
+                            Log.e("$TAG Abratel: can't open battery optimization request: $e")
+                            try {
+                                startActivity(
+                                    Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                                )
+                            } catch (e2: Exception) {
+                                Log.e("$TAG Abratel: can't open battery optimization settings: $e2")
+                            }
+                        }
+                    }
+                    .show()
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
