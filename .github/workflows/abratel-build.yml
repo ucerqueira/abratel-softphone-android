@@ -47,14 +47,20 @@ jobs:
         run: |
           ./gradlew assembleRelease -PabratelAbis=x86_64 --no-daemon --stacktrace
           cp app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/abratel-softphone-teste-x86_64.apk"
-      - name: APK final (ARM)
+      - name: APK final (ARM, um por ABI)
         run: |
           rm -f app/build/outputs/apk/release/*.apk
           ./gradlew assembleRelease --no-daemon --stacktrace
-          cp app/build/outputs/apk/release/*.apk abratel-softphone.apk
+          ls -la app/build/outputs/apk/release/
+          # Principal (arm64-v8a, aparelhos atuais) mantém o nome de sempre; o de 32 bits vai à parte
+          cp app/build/outputs/apk/release/*-arm64-v8a.apk abratel-softphone.apk
+          cp app/build/outputs/apk/release/*-armeabi-v7a.apk abratel-softphone-armv7.apk
           cp "$RUNNER_TEMP/abratel-softphone-teste-x86_64.apk" .
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs abratel-softphone.apk | tee verify.txt
-          grep -qi "certificate SHA-256 digest: 4c53accb1f0d4d7c3e92674df8c069db7e6b192236d385033f3c3644281c1292" verify.txt || { echo "::error::certificado inesperado"; exit 1; }
+          for apk in abratel-softphone.apk abratel-softphone-armv7.apk; do
+            "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$apk" | tee verify.txt
+            grep -qi "certificate SHA-256 digest: 4c53accb1f0d4d7c3e92674df8c069db7e6b192236d385033f3c3644281c1292" verify.txt || { echo "::error::certificado inesperado em $apk"; exit 1; }
+          done
+          unzip -l abratel-softphone.apk | grep -c "lib/arm64-v8a/" ; unzip -l abratel-softphone.apk | grep "lib/armeabi-v7a/" && { echo "::error::APK principal ainda leva armeabi-v7a"; exit 1; } || true
           sha256sum abratel-softphone*.apk; ls -la abratel-softphone*.apk
           git checkout keystore.properties; rm -f app/abratel-softphone.jks
       - uses: actions/upload-artifact@v4

@@ -114,7 +114,18 @@ android {
         ndk {
             //noinspection ChromeOsAbiSupport
             // Abratel: -PabratelAbis=x86_64 gera o APK de teste para o emulador do CI
-            abiFilters += ((project.findProperty("abratelAbis") as String?)?.split(",") ?: listOf("armeabi-v7a", "arm64-v8a"))
+            // Sem a propriedade, quem escolhe as ABIs é o splits abaixo (um APK por ABI)
+            (project.findProperty("abratelAbis") as String?)?.split(",")?.let { abiFilters += it }
+        }
+    }
+
+    // Abratel: download menor, um APK por ABI (arm64-v8a é o principal, armeabi-v7a para aparelhos 32 bits antigos)
+    splits {
+        abi {
+            isEnable = project.findProperty("abratelAbis") == null
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
         }
     }
 
@@ -123,7 +134,10 @@ android {
         variant.outputs
             .map { it as com.android.build.gradle.internal.api.BaseVariantOutputImpl }
             .forEach { output ->
-                output.outputFileName = "abratel-softphone-${variant.buildType.name}-$gitVersion.apk"
+                // Abratel: com splits, o nome do arquivo leva a ABI
+                val abi = output.filters.firstOrNull { it.filterType == "ABI" }?.identifier
+                val abiSuffix = if (abi != null) "-$abi" else ""
+                output.outputFileName = "abratel-softphone-${variant.buildType.name}-$gitVersion$abiSuffix.apk"
             }
     }
 

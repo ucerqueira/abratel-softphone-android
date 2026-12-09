@@ -112,6 +112,7 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent">
 
+                    <!-- Abratel: typed number on a single line (text size is adjusted in StartCallFragment), taller field -->
                     <androidx.appcompat.widget.AppCompatEditText
                         style="@style/default_text_style"
                         android:id="@+id/search_bar"
@@ -132,7 +133,10 @@
                         android:paddingBottom="10dp"
                         android:text="@={viewModel.searchFilter}"
                         android:textSize="14sp"
-                        app:layout_constraintHeight_min="48dp"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:gravity="center_vertical"
+                        app:layout_constraintHeight_min="56dp"
                         app:layout_constraintWidth_max="@dimen/text_input_max_width"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"

@@ -36,7 +36,8 @@ port=443
 [misc]
 log_collection_upload_server_url=https://files.linphone.org/http-file-transfer-server/hft.php
 file_transfer_server_url=https://files.linphone.org/http-file-transfer-server/hft.php
-version_check_url_root=https://download.linphone.org/releases
+# Abratel: no update check against linphone.org (hides the button in Help)
+version_check_url_root=
 max_calls=10
 history_max_size=100
 conference_layout=1
@@ -52,7 +53,8 @@ return_empty_friends=1
 imdn_to_everybody_threshold=1
 
 [ui]
-contacts_filter=sip.linphone.org
+# Abratel: contacts list shows everything by default (phone's own contacts included), not only sip.linphone.org ones
+contacts_filter=
 
 [account_creator]
 url=https://subscribe.linphone.org/api/

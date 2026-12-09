@@ -728,10 +728,27 @@ class CoreContext
             Log.w("$TAG Set account [${firstAccount?.params?.identityAddress?.asStringUriOnly()}] as default")
         }
 
-        // Abratel: only the codecs the PABX accepts (Opus first, G.711 as fallback); Speex and the others stay off
+        // Abratel: only the codecs the PABX accepts (Opus first, G.711 as fallback, G.729 when the SDK
+        // ships it); Speex and the others stay off
+        val abratelCodecs = listOf("opus", "pcmu", "pcma", "g729")
         for (payload in core.audioPayloadTypes) {
-            val mime = payload.mimeType.lowercase()
-            payload.enable(mime == "opus" || mime == "pcmu" || mime == "pcma")
+            payload.enable(abratelCodecs.contains(payload.mimeType.lowercase()))
+        }
+        // Opus stays the first preference whatever the order the SDK lists the codecs in
+        core.audioPayloadTypes = core.audioPayloadTypes.sortedBy {
+            val index = abratelCodecs.indexOf(it.mimeType.lowercase())
+            if (index == -1) abratelCodecs.size else index
+        }.toTypedArray()
+        android.util.Log.i(
+            ABRATEL_LOGCAT_TAG,
+            "audio codecs enabled [${core.audioPayloadTypes.filter { it.enabled() }.joinToString { it.mimeType }}] of [${core.audioPayloadTypes.joinToString { it.mimeType }}]"
+        )
+
+        // Abratel: contacts list shows all contacts (phone's own included) by default; done only once
+        // so the filter chosen later by the user is kept
+        if (!core.config.getBool("ui", "abratel_contacts_filter_reset", false)) {
+            corePreferences.contactsFilter = ""
+            core.config.setBool("ui", "abratel_contacts_filter_reset", true)
         }
 
         computeUserAgent()
