@@ -511,6 +511,23 @@ class CorePreferences
         copy("assistant_third_party_default_values", thirdPartyDefaultValuesPath, true)
     }
 
+    // Abratel: keep this list in sync with ignoreAssetsPattern in app/build.gradle.kts
+    @AnyThread
+    fun abratelClearRemovedSounds() {
+        val sounds = "${context.filesDir.absolutePath}/share/sounds/linphone"
+        val removed = listOf(
+            "dont_wait_too_long.mkv", "hello8000.wav", "hello16000.wav", "rings/its_a_game.mkv",
+            "rings/soft_as_snow.mkv", "rings/house_keeping.mkv", "rings/four_hands_together.mkv",
+            "rings/leaving_dreams.mkv", "rings/oldphone-mono.wav"
+        )
+        for (name in removed) {
+            try {
+                File("$sounds/$name").delete()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     @AnyThread
     fun clearPreviousGrammars() {
         val cpimGrammar = File("${context.filesDir.absolutePath}/share/belr/grammars/cpim_grammar")

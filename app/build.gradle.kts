@@ -98,6 +98,17 @@ tasks.register("linphoneSdkSource") {
 }
 project.tasks.preBuild.dependsOn("linphoneSdkSource")
 
+// Abratel: version scheme. The upstream Linphone version stays as the base (6.2.11 -> 602011) and
+// abratelBuild is OUR build counter: bump it by 1 (never reuse or lower it) for every build that is
+// published to customers. versionCode = upstream code * 100 + abratelBuild (60201101, 60201102...),
+// which is always greater than the 602011 of the first builds, so it installs over them, and leaves
+// room for 99 Abratel builds per upstream version. When rebasing on a newer upstream version, update
+// upstreamVersionCode/upstreamVersionName and abratelBuild may restart at 1.
+// portal.abratel.com.br/app/softphone-versao.json must announce this same versionCode.
+val upstreamVersionCode = 602011 // 6.02.011
+val upstreamVersionName = "6.2.11"
+val abratelBuild = 1
+
 android {
     namespace = "org.linphone"
     compileSdk = 37 // Android 17 (Cinnamon Bun)
@@ -106,8 +117,8 @@ android {
         applicationId = packageName
         minSdk = 28 // Android 9 (Pie)
         targetSdk = 37 // Android 17 (Cinnamon Bun)
-        versionCode = 602011 // 6.02.011
-        versionName = "6.2.11"
+        versionCode = upstreamVersionCode * 100 + abratelBuild // Abratel: see the scheme above
+        versionName = "$upstreamVersionName.$abratelBuild"
 
         manifestPlaceholders["appAuthRedirectScheme"] = packageName
 
@@ -232,6 +243,21 @@ android {
 
     lint {
         abortOnError = false
+    }
+
+    androidResources {
+        // Abratel: smaller install, only English (default) and Brazilian Portuguese resources are packaged
+        // (ours and the libraries'); the upstream translation files stay in the repository
+        localeFilters += listOf("en", "pt-rBR")
+
+        // Abratel: smaller install, the Linphone SDK AAR ships 8 MB of sounds this app never plays:
+        // five extra ring tones (the phone's own ring tone is used, notes_of_the_optimistic.mkv is kept as
+        // the SDK fallback), the 3.6 MB hold music (replaced by toy-mono.wav, see [sound] hold_music in
+        // linphonerc_factory) and test samples. Names here are matched against each asset file name.
+        // The first line is the AGP default pattern, which must be repeated when overriding it.
+        ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~" +
+            ":!dont_wait_too_long.mkv:!its_a_game.mkv:!soft_as_snow.mkv:!house_keeping.mkv" +
+            ":!four_hands_together.mkv:!leaving_dreams.mkv:!oldphone-mono.wav:!hello8000.wav:!hello16000.wav"
     }
 }
 

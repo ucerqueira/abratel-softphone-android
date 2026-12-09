@@ -759,6 +759,17 @@ class CoreContext
         // Abratel: push notifications (Firebase) for accounts registered on the Abratel PBX
         abratelEnablePushNotifications()
 
+        // Abratel: never check for updates against linphone.org (phones that installed over an older
+        // build still have that URL in their configuration), our own notice is AbratelUpdateChecker
+        if (corePreferences.checkForUpdateServerUrl.contains("linphone.org", ignoreCase = true)) {
+            Log.i("$TAG Abratel: removing linphone.org update check URL")
+            corePreferences.checkForUpdateServerUrl = ""
+        }
+
+        // Abratel: sounds no longer packaged (see ignoreAssetsPattern in app/build.gradle.kts) were
+        // copied to the app files by older builds, free that space
+        corePreferences.abratelClearRemovedSounds()
+
         computeUserAgent()
         Log.i("$TAG Core has been configured with user-agent [${core.userAgent}], starting it")
         core.start()

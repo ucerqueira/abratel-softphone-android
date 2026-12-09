@@ -27,6 +27,8 @@ update_presence_model_timestamp_before_publish_expires_refresh=1
 #remove this property for any application that is not Linphone public version itself
 ec_calibrator_cool_tones=1
 disable_ringing=0
+# Abratel: small hold music (the 3.6 MB dont_wait_too_long.mkv isn't packaged, see ignoreAssetsPattern in app/build.gradle.kts)
+hold_music=toy-mono.wav
 
 [audio]
 android_disable_audio_focus_requests=1
