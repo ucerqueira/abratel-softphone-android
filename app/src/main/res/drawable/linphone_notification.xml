@@ -40,6 +40,15 @@
                 android:fillColor="#FFFFFF" />
         </group>
         </group>
+        <path
+            android:pathData="M 96.9 45.1 a 9 9 0 1 0 18 0 a 9 9 0 1 0 -18 0 Z"
+            android:fillColor="#FFFFFF" />
+        <path
+            android:pathData="M 28.3 102.6 a 9 9 0 1 0 18 0 a 9 9 0 1 0 -18 0 Z"
+            android:fillColor="#FFFFFF" />
+        <path
+            android:pathData="M 15.1 27.7 a 9 9 0 1 0 18 0 a 9 9 0 1 0 -18 0 Z"
+            android:fillColor="#FFFFFF" />
         <group
             android:translateX="44.4"
             android:translateY="44.4"
