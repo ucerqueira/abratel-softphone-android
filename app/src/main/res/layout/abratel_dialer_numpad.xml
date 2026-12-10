@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Abratel: content of the "Dial" tab: the number being typed and the numpad, nothing else.
      Same keys (call_numpad_digit*), NumpadModel and colours as upstream's start_call_numpad_bottom_sheet,
-     but always visible (not a bottom sheet) and with the number of columns depending on the screen. -->
+     but always visible (not a bottom sheet) and with the number of columns depending on the screen.
+     Keys need a real width: a 0dp include inside a Flow collapses (upstream keys keep their own fixed size). -->
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:bind="http://schemas.android.com/tools">
@@ -67,7 +68,7 @@
 
             <include
                 android:id="@+id/digit_1"
-                android:layout_width="0dp"
+                android:layout_width="@dimen/abratel_dialer_key_height"
                 android:layout_height="@dimen/abratel_dialer_key_height"
                 layout="@layout/call_numpad_digit_with_voicemail"
                 bind:digit="@{`1`}"
@@ -78,7 +79,7 @@
 
             <include
                 android:id="@+id/digit_2"
-                android:layout_width="0dp"
+                android:layout_width="@dimen/abratel_dialer_key_height"
                 android:layout_height="@dimen/abratel_dialer_key_height"
                 layout="@layout/call_numpad_digit_with_letters"
                 bind:digit="@{`2`}"
@@ -90,7 +91,7 @@
 
             <include
                 android:id="@+id/digit_3"
-                android:layout_width="0dp"
+                android:layout_width="@dimen/abratel_dialer_key_height"
                 android:layout_height="@dimen/abratel_dialer_key_height"
                 layout="@layout/call_numpad_digit_with_letters"
                 bind:digit="@{`3`}"
@@ -102,7 +103,7 @@
 
             <include
                 android:id="@+id/digit_4"
-                android:layout_width="0dp"
+                android:layout_width="@dimen/abratel_dialer_key_height"
                 android:layout_height="@dimen/abratel_dialer_key_height"
                 layout="@layout/call_numpad_digit_with_letters"
                 bind:digit="@{`4`}"
@@ -114,7 +115,7 @@
 
             <include
                 android:id="@+id/digit_5"
-                android:layout_width="0dp"
+                android:layout_width="@dimen/abratel_dialer_key_height"
                 android:layout_height="@dimen/abratel_dialer_key_height"
                 layout="@layout/call_numpad_digit_with_letters"
                 bind:digit="@{`5`}"
@@ -126,7 +127,7 @@
 
             <include
                 android:id="@+id/digit_6"
-                android:layout_width="0dp"
+                android:layout_width="@dimen/abratel_dialer_key_height"
                 android:layout_height="@dimen/abratel_dialer_key_height"
                 layout="@layout/call_numpad_digit_with_letters"
                 bind:digit="@{`6`}"
@@ -138,7 +139,7 @@
 
             <include
                 android:id="@+id/digit_7"
-                android:layout_width="0dp"
+                android:layout_width="@dimen/abratel_dialer_key_height"
                 android:layout_height="@dimen/abratel_dialer_key_height"
                 layout="@layout/call_numpad_digit_with_letters"
                 bind:digit="@{`7`}"
@@ -150,7 +151,7 @@
 
             <include
                 android:id="@+id/digit_8"
-                android:layout_width="0dp"
+                android:layout_width="@dimen/abratel_dialer_key_height"
                 android:layout_height="@dimen/abratel_dialer_key_height"
                 layout="@layout/call_numpad_digit_with_letters"
                 bind:digit="@{`8`}"
@@ -162,7 +163,7 @@
 
             <include
                 android:id="@+id/digit_9"
-                android:layout_width="0dp"
+                android:layout_width="@dimen/abratel_dialer_key_height"
                 android:layout_height="@dimen/abratel_dialer_key_height"
                 layout="@layout/call_numpad_digit_with_letters"
                 bind:digit="@{`9`}"
@@ -174,7 +175,7 @@
 
             <include
                 android:id="@+id/digit_star"
-                android:layout_width="0dp"
+                android:layout_width="@dimen/abratel_dialer_key_height"
                 android:layout_height="@dimen/abratel_dialer_key_height"
                 layout="@layout/call_numpad_digit"
                 bind:digit="@{`*`}"
@@ -185,7 +186,7 @@
 
             <include
                 android:id="@+id/digit_0"
-                android:layout_width="0dp"
+                android:layout_width="@dimen/abratel_dialer_key_height"
                 android:layout_height="@dimen/abratel_dialer_key_height"
                 layout="@layout/call_numpad_digit_with_plus"
                 bind:digit="@{`0`}"
@@ -196,7 +197,7 @@
 
             <include
                 android:id="@+id/digit_sharp"
-                android:layout_width="0dp"
+                android:layout_width="@dimen/abratel_dialer_key_height"
                 android:layout_height="@dimen/abratel_dialer_key_height"
                 layout="@layout/call_numpad_digit"
                 bind:digit="@{`#`}"
