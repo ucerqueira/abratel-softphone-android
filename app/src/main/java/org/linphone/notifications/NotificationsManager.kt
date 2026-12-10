@@ -479,6 +479,8 @@ class NotificationsManager
                     cancelNotification(notificationId, ACCOUNT_ERROR_TAG)
                 }
             }
+            // Abratel: cheap periodic check, puts the keep-alive notification back if the user swiped it away
+            coreContext.postOnMainThread { restoreKeepAliveNotification() }
         }
 
         @WorkerThread
@@ -1859,8 +1861,29 @@ class NotificationsManager
                 .build()
     }
 
+    // Abratel: on Android 14+ the user can swipe a foreground Service notification away. Put it back, but only
+    // while the keep-alive Service is running as foreground (never after it was stopped: quit, setting turned off).
+    // force = true when called from the notification's deleteIntent (we know it is gone, no need to look for it).
     @MainThread
-    private fun startKeepAliveServiceForeground() {
+    fun restoreKeepAliveNotification(force: Boolean = false) {
+        if (keepAliveService == null || currentKeepAliveThirdPartyAccountsForegroundServiceNotificationId == -1) return
+        try {
+            if (!force && notificationManager.activeNotifications.any {
+                    it.id == KEEP_ALIVE_FOR_THIRD_PARTY_ACCOUNTS_ID && it.tag == null
+                }
+            ) {
+                return
+            }
+        } catch (e: Exception) {
+            Log.w("$TAG Abratel: can't list active notifications: $e")
+        }
+        Log.i("$TAG Abratel: keep-alive notification is missing, posting it again")
+        startKeepAliveServiceForeground(true)
+    }
+
+    @SuppressLint("MissingPermission")
+    @MainThread
+    private fun startKeepAliveServiceForeground(repost: Boolean = false) {
         Log.i(
             "$TAG Trying to start keep alive for third party accounts foreground Service using call notification"
         )
@@ -1891,8 +1914,9 @@ class NotificationsManager
 
             val builder = NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.drawable.linphone_notification)
+                // Abratel: short text ("Abratel Phone" / "Ativo para receber chamadas"), no sub text
+                .setContentTitle(AppUtils.getString(R.string.app_name))
                 .setContentText(AppUtils.getString(R.string.notification_keep_app_alive_description))
-                .setSubText(AppUtils.getString(R.string.notification_keep_app_alive_message))
                 .setAutoCancel(false)
                 .setOngoing(true)
                 .setCategory(NotificationCompat.CATEGORY_SERVICE)
@@ -1902,6 +1926,21 @@ class NotificationsManager
                 .setContentIntent(pendingIntent)
                 .setDeleteIntent(getForegroundServiceDismissedIntent())
             val notification = builder.build()
+
+            if (repost) {
+                // Abratel: the Service is already foreground, posting with the same ID is enough (and isn't subject
+                // to the background restrictions of startForeground)
+                if (Compatibility.isPostNotificationsPermissionGranted(context)) {
+                    try {
+                        notificationManager.notify(KEEP_ALIVE_FOR_THIRD_PARTY_ACCOUNTS_ID, notification)
+                    } catch (e: Exception) {
+                        Log.e("$TAG Abratel: failed to post keep-alive notification again: $e")
+                    }
+                } else {
+                    Log.w("$TAG Abratel: POST_NOTIFICATIONS not granted, can't post keep-alive notification again")
+                }
+                return
+            }
 
             Log.i(
                 "$TAG Keep alive for third party accounts Service found, starting it as foreground using notification ID [$KEEP_ALIVE_FOR_THIRD_PARTY_ACCOUNTS_ID] with type [SPECIAL_USE]"
@@ -1923,14 +1962,15 @@ class NotificationsManager
 
     @AnyThread
     private fun getForegroundServiceDismissedIntent(): PendingIntent {
+        // Abratel: goes to our broadcast receiver (was the Service itself), which posts the notification again
         val foregroundServiceDismissedIntent = Intent(
             context,
-            CoreKeepAliveThirdPartyAccountsService::class.java
+            NotificationBroadcastReceiver::class.java
         ).apply {
             action = INTENT_FOREGROUND_SERVICE_NOTIF_DISMISSED_ACTION
         }
 
-        return PendingIntent.getService(
+        return PendingIntent.getBroadcast(
             context,
             KEEP_ALIVE_FOR_THIRD_PARTY_ACCOUNTS_ID,
             foregroundServiceDismissedIntent,
@@ -1953,6 +1993,8 @@ class NotificationsManager
             )
         }
         currentKeepAliveThirdPartyAccountsForegroundServiceNotificationId = -1
+        // Abratel: makes sure a notification posted again by restoreKeepAliveNotification() doesn't outlive the Service
+        notificationManager.cancel(KEEP_ALIVE_FOR_THIRD_PARTY_ACCOUNTS_ID)
     }
 
     @MainThread

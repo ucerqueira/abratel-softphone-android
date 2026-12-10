@@ -201,6 +201,48 @@ XML
   fi
 fi
 
+# Notificação do serviço que mantém o ramal registrado (keep-alive): arrasta para o lado e vê se ela volta.
+# Só informa (nunca reprova o teste).
+notif_keepalive() { adb shell dumpsys notification --noredact 2>/dev/null | grep -c "NotificationRecord.*pkg=$PKG .*id=5 tag=null"; }
+echo "== notificação do keep-alive: antes = $(notif_keepalive)"
+adb shell dumpsys notification --noredact 2>/dev/null | grep "NotificationRecord.*pkg=$PKG " | sed 's/: Notification(.*//' | head -5
+if [ "$(notif_keepalive)" -ge 1 ]; then
+  adb shell cmd statusbar expand-notifications; sleep 4
+  foto tela15-notificacao.png
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml tela15-ui.xml >/dev/null 2>&1 || true
+  XY=$(python3 -c '
+import re, sys
+for alvo in ("Ready to receive calls", "Ativo para receber chamadas", "Abratel Phone"):
+    for no in re.findall(r"<node [^>]*>", open("tela15-ui.xml", encoding="utf-8").read()):
+        t = re.search(r" text=\"([^\"]*)\"", no)
+        b = re.search(r" bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", no)
+        if t and b and t.group(1) == alvo:
+            x1, y1, x2, y2 = map(int, b.groups())
+            print(x1 + 10, (y1 + y2) // 2)
+            sys.exit(0)
+' 2>/dev/null)
+  if [ -n "$XY" ]; then
+    set -- $XY
+    adb logcat -d > logcat-antes-do-arrasto.txt; adb logcat -c
+    adb shell input swipe $1 $2 $(( $1 + 1200 )) $2 250; sleep 2
+    echo "notificação do keep-alive: 2 s depois de arrastar = $(notif_keepalive)"
+    sleep 6
+    echo "notificação do keep-alive: 8 s depois de arrastar = $(notif_keepalive)"
+    adb logcat -d | grep -i "NOTIF_DISMISSED\|keep-alive notification" | sed 's/^/  /' | head -10
+    if adb logcat -d | grep -q "NOTIF_DISMISSED"; then
+      [ "$(notif_keepalive)" -ge 1 ] && echo "KEEP-ALIVE: a notificação foi arrastada e VOLTOU" || echo "::warning::a notificação do keep-alive foi arrastada e NÃO voltou"
+    else
+      echo "::warning::o arrasto não dispensou a notificação do keep-alive (teste inconclusivo)"
+    fi
+    foto tela16-notificacao-depois-de-arrastar.png
+  else
+    echo "::warning::notificação do keep-alive não encontrada na cortina (teste do arrasto não feito)"
+  fi
+  adb shell cmd statusbar collapse; sleep 2
+else
+  echo "::warning::sem notificação do keep-alive (serviço não está rodando no emulador?)"
+fi
+
 # Ícone do app na gaveta de aplicativos do aparelho (só foto) e volta para o app
 adb shell input keyevent KEYCODE_HOME; sleep 3
 adb shell input swipe 160 520 160 120 300; sleep 4

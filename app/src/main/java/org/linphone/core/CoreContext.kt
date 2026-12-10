@@ -990,6 +990,8 @@ class CoreContext
             if (corePreferences.keepServiceAlive && !keepAliveServiceStarted) {
                 startKeepAliveService()
             }
+            // Abratel: app is back on screen, put the keep-alive notification back if the user swiped it away
+            postOnMainThread { notificationsManager.restoreKeepAliveNotification() }
         }
     }
 

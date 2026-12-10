@@ -41,6 +41,16 @@ class NotificationBroadcastReceiver : BroadcastReceiver() {
         val action = intent.action
         Log.i("$TAG Got notification broadcast for ID [$notificationId] with action [$action]")
 
+        // Abratel: keep-alive notification swiped away by the user, post it again (only if its Service is running)
+        if (action == NotificationsManager.INTENT_FOREGROUND_SERVICE_NOTIF_DISMISSED_ACTION) {
+            if (coreContext.isReady()) {
+                coreContext.postOnMainThread {
+                    coreContext.notificationsManager.restoreKeepAliveNotification(true)
+                }
+            }
+            return
+        }
+
         // Wait for coreContext to be ready to handle intent
         while (!coreContext.isReady()) {
             Thread.sleep(50)
