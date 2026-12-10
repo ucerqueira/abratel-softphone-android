@@ -227,16 +227,24 @@ for alvo in ("Ready to receive calls", "Ativo para receber chamadas", "Abratel P
   if [ -n "$XY" ]; then
     set -- $XY
     adb logcat -d > logcat-antes-do-arrasto.txt; adb logcat -c
-    adb shell input swipe $1 $2 $(( $1 + 1200 )) $2 250; sleep 2
-    echo "notificação do keep-alive: 2 s depois de arrastar = $(notif_keepalive)"
-    sleep 6
-    echo "notificação do keep-alive: 8 s depois de arrastar = $(notif_keepalive)"
-    adb logcat -d | grep -i "NOTIF_DISMISSED\|keep-alive notification" | sed 's/^/  /' | head -10
-    if adb logcat -d | grep -q "NOTIF_DISMISSED"; then
-      [ "$(notif_keepalive)" -ge 1 ] && echo "KEEP-ALIVE: a notificação foi arrastada e VOLTOU" || echo "::warning::a notificação do keep-alive foi arrastada e NÃO voltou"
-    else
+    adb shell input swipe $1 $2 $(( $1 + 1200 )) $2 250; sleep 1
+    SUMIU=$(notif_keepalive); VOLTOU=""
+    echo "notificação do keep-alive: logo depois de arrastar = $SUMIU"
+    foto tela16a-notificacao-arrastada.png
+    # O Android pode segurar por alguns segundos a volta de uma notificação de serviço em primeiro plano
+    for i in $(seq 1 20); do
+      sleep 2
+      if [ "$(notif_keepalive)" -ge 1 ]; then VOLTOU=$(( i * 2 )); break; fi
+    done
+    adb logcat -d | grep -i "NotificationHistory\|NotificationService" | sed 's/^/  /' | head -10
+    if [ "$SUMIU" != 0 ]; then
       echo "::warning::o arrasto não dispensou a notificação do keep-alive (teste inconclusivo)"
+    elif [ -n "$VOLTOU" ]; then
+      echo "KEEP-ALIVE: a notificação foi arrastada e VOLTOU (em até ${VOLTOU} s)"
+    else
+      echo "::warning::a notificação do keep-alive foi arrastada e NÃO voltou em 40 s"
     fi
+    sleep 2
     foto tela16-notificacao-depois-de-arrastar.png
   else
     echo "::warning::notificação do keep-alive não encontrada na cortina (teste do arrasto não feito)"
