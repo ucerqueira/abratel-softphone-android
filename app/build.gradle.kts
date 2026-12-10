@@ -107,7 +107,7 @@ project.tasks.preBuild.dependsOn("linphoneSdkSource")
 // portal.abratel.com.br/app/softphone-versao.json must announce this same versionCode.
 val upstreamVersionCode = 602011 // 6.02.011
 val upstreamVersionName = "6.2.11"
-val abratelBuild = 50 // branch abratel-sdk (teste com o SDK da Abratel): 6.2.11.50, não publicar
+val abratelBuild = 51 // branch abratel-sdk (teste com o SDK da Abratel): 6.2.11.51, não publicar
 
 android {
     namespace = "org.linphone"
