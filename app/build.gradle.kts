@@ -107,7 +107,7 @@ project.tasks.preBuild.dependsOn("linphoneSdkSource")
 // portal.abratel.com.br/app/softphone-versao.json must announce this same versionCode.
 val upstreamVersionCode = 602011 // 6.02.011
 val upstreamVersionName = "6.2.11"
-val abratelBuild = 4
+val abratelBuild = 50 // branch abratel-sdk (teste com o SDK da Abratel): 6.2.11.50, não publicar
 
 android {
     namespace = "org.linphone"
@@ -251,13 +251,14 @@ android {
         localeFilters += listOf("en", "pt-rBR")
 
         // Abratel: smaller install, the Linphone SDK AAR ships 8 MB of sounds this app never plays:
-        // five extra ring tones (the phone's own ring tone is used, notes_of_the_optimistic.mkv is kept as
-        // the SDK fallback), the 3.6 MB hold music (replaced by toy-mono.wav, see [sound] hold_music in
-        // linphonerc_factory) and test samples. Names here are matched against each asset file name.
+        // six ring tones in MKV (the phone's own ring tone is used; our SDK build has no MKV player, so its
+        // fallback ring tone is oldphone-mono.wav, which is kept), the 3.6 MB hold music (replaced by
+        // toy-mono.wav, see [sound] hold_music in linphonerc_factory) and test samples. Names here are
+        // matched against each asset file name.
         // The first line is the AGP default pattern, which must be repeated when overriding it.
         ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~" +
             ":!dont_wait_too_long.mkv:!its_a_game.mkv:!soft_as_snow.mkv:!house_keeping.mkv" +
-            ":!four_hands_together.mkv:!leaving_dreams.mkv:!oldphone-mono.wav:!hello8000.wav:!hello16000.wav"
+            ":!four_hands_together.mkv:!leaving_dreams.mkv:!notes_of_the_optimistic.mkv:!hello8000.wav:!hello16000.wav"
     }
 }
 

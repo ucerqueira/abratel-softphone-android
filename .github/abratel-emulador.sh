@@ -211,6 +211,9 @@ sleep 10
 
 adb logcat -d > logcat-full.txt
 limpa logcat*.txt tela*.xml
+echo "== codecs de áudio que o SDK oferece (G.729 só existe no SDK compilado pela Abratel)"
+grep -h -o "audio codecs enabled .*" logcat*.txt | sort | uniq -c | head -5 || true
+grep -q -i "audio codecs enabled .*g729" logcat*.txt || echo "::warning::G.729 não apareceu na lista de codecs do SDK"
 grep -n -A40 "FATAL EXCEPTION" logcat*.txt | head -150 || true
 echo "== atividade no topo"
 adb shell dumpsys activity activities | grep -E "ResumedActivity" | head -3

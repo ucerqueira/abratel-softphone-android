@@ -518,7 +518,7 @@ class CorePreferences
         val removed = listOf(
             "dont_wait_too_long.mkv", "hello8000.wav", "hello16000.wav", "rings/its_a_game.mkv",
             "rings/soft_as_snow.mkv", "rings/house_keeping.mkv", "rings/four_hands_together.mkv",
-            "rings/leaving_dreams.mkv", "rings/oldphone-mono.wav"
+            "rings/leaving_dreams.mkv", "rings/notes_of_the_optimistic.mkv"
         )
         for (name in removed) {
             try {
