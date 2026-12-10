@@ -77,6 +77,13 @@ class AbratelDialerFragment : AbstractMainFragment() {
             }
         }
 
+        dialerViewModel.setDialedNumberEvent.observe(viewLifecycleOwner) {
+            it.consume { lastNumber ->
+                number.setText(lastNumber)
+                number.setSelection(number.text?.length ?: 0)
+            }
+        }
+
         dialerViewModel.clearDialedNumberEvent.observe(viewLifecycleOwner) {
             it.consume {
                 number.setText("")

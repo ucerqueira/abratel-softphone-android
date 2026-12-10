@@ -12,6 +12,7 @@ package org.linphone.ui.main.dialer
 import androidx.annotation.UiThread
 import androidx.lifecycle.MutableLiveData
 import org.linphone.LinphoneApplication.Companion.coreContext
+import org.linphone.core.Call
 import org.linphone.core.tools.Log
 import org.linphone.ui.main.history.model.NumpadModel
 import org.linphone.ui.main.viewmodel.AbstractMainViewModel
@@ -39,6 +40,11 @@ class AbratelDialerViewModel
     }
 
     val clearDialedNumberEvent: MutableLiveData<Event<Boolean>> by lazy {
+        MutableLiveData()
+    }
+
+    // Abratel: redial, the last called number is put in the field
+    val setDialedNumberEvent: MutableLiveData<Event<String>> by lazy {
         MutableLiveData()
     }
 
@@ -80,6 +86,21 @@ class AbratelDialerViewModel
                             clearDialedNumberEvent.postValue(Event(true))
                         } else {
                             Log.e("$TAG Failed to parse [$number] as SIP address")
+                        }
+                    }
+                } else {
+                    // Abratel: redial. With nothing typed, the call button brings back the last number
+                    // called; pressing it again places the call
+                    coreContext.postOnCoreThread { core ->
+                        val last = core.callLogs.firstOrNull { it.dir == Call.Dir.Outgoing }
+                        val lastNumber = LinphoneUtils.abratelExtensionOnly(
+                            last?.remoteAddress?.username.orEmpty()
+                        )
+                        if (lastNumber.isNotEmpty()) {
+                            Log.i("$TAG Nothing typed, bringing back last called number")
+                            setDialedNumberEvent.postValue(Event(lastNumber))
+                        } else {
+                            Log.i("$TAG Nothing typed and no outgoing call in history")
                         }
                     }
                 }
