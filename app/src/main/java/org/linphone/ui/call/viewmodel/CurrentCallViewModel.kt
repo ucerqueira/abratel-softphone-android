@@ -932,7 +932,6 @@ class CurrentCallViewModel
     @UiThread
     // Abratel: sends a PBX feature code in the current call (e.g. *1 = give up an attended transfer
     // that is still ringing and get the caller back)
-    @UiThread
     fun abratelSendFeatureCode(code: String) {
         if (code.isEmpty()) return
         coreContext.postOnCoreThread {
@@ -945,6 +944,7 @@ class CurrentCallViewModel
         }
     }
 
+    @UiThread
     fun dtmfTransferTo(featureCode: String, destination: String, delayMs: Long) {
         if (featureCode.isEmpty() || destination.isEmpty()) return
         coreContext.postOnCoreThread {

@@ -60,6 +60,8 @@ lime_update_threshold=86400
 alerts_enabled=1
 
 [ui]
+# Abratel: screenshots allowed (people share proof of a call); upstream blocks them with FLAG_SECURE
+enable_secure_mode=0
 # Abratel: no linphone.org account creation in the assistant
 assistant_hide_create_account=1
 # Abratel: first run only by QR code / link from the portal (no manual SIP form)
