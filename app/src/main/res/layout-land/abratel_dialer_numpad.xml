@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Abratel: content of the "Dial" tab: the number being typed and the numpad, nothing else.
+     Same keys (call_numpad_digit*), NumpadModel and colours as upstream's numpad. Landscape: 2 rows of 6 keys.
+     Plain rows on purpose: the ConstraintLayout Flow used before left every key piled up in a corner. -->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:bind="http://schemas.android.com/tools">
+
+    <data>
+        <variable
+            name="viewModel"
+            type="org.linphone.ui.main.dialer.AbratelDialerViewModel" />
+    </data>
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:layoutDirection="ltr"
+            android:orientation="vertical">
+
+            <!-- Single line, text size is adjusted in AbratelDialerFragment; only what the numpad can type.
+                 Takes the space left above the keys. -->
+            <androidx.appcompat.widget.AppCompatEditText
+                style="@style/default_text_style"
+                android:id="@+id/dialed_number"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:minHeight="56dp"
+                android:layout_marginStart="20dp"
+                android:layout_marginEnd="20dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="8dp"
+                android:background="@null"
+                android:gravity="center"
+                android:inputType="phone"
+                android:digits="0123456789*#+"
+                android:importantForAutofill="no"
+                android:text="@={viewModel.dialedNumber}"
+                android:textSize="24sp"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:contentDescription="@string/abratel_bottom_navigation_dial_label" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:gravity="center_horizontal"
+                android:orientation="horizontal">
+
+                <include
+                    android:id="@+id/digit_1"
+                    android:layout_width="@dimen/abratel_dialer_key_height"
+                    android:layout_height="@dimen/abratel_dialer_key_height"
+                    android:layout_marginStart="@dimen/abratel_dialer_key_gap"
+                    android:layout_marginEnd="@dimen/abratel_dialer_key_gap"
+                    layout="@layout/call_numpad_digit_with_voicemail"
+                    bind:digit="@{`1`}"
+                    bind:model="@{viewModel.numpadModel}" />
+
+                <include
+                    android:id="@+id/digit_2"
+                    android:layout_width="@dimen/abratel_dialer_key_height"
+                    android:layout_height="@dimen/abratel_dialer_key_height"
+                    android:layout_marginStart="@dimen/abratel_dialer_key_gap"
+                    android:layout_marginEnd="@dimen/abratel_dialer_key_gap"
+                    layout="@layout/call_numpad_digit_with_letters"
+                    bind:digit="@{`2`}"
+                    bind:letters="@{`abc`}"
+                    bind:model="@{viewModel.numpadModel}" />
+
+                <include
+                    android:id="@+id/digit_3"
+                    android:layout_width="@dimen/abratel_dialer_key_height"
+                    android:layout_height="@dimen/abratel_dialer_key_height"
+                    android:layout_marginStart="@dimen/abratel_dialer_key_gap"
+                    android:layout_marginEnd="@dimen/abratel_dialer_key_gap"
+                    layout="@layout/call_numpad_digit_with_letters"
+                    bind:digit="@{`3`}"
+                    bind:letters="@{`def`}"
+                    bind:model="@{viewModel.numpadModel}" />
+
+                <include
+                    android:id="@+id/digit_4"
+                    android:layout_width="@dimen/abratel_dialer_key_height"
+                    android:layout_height="@dimen/abratel_dialer_key_height"
+                    android:layout_marginStart="@dimen/abratel_dialer_key_gap"
+                    android:layout_marginEnd="@dimen/abratel_dialer_key_gap"
+                    layout="@layout/call_numpad_digit_with_letters"
+                    bind:digit="@{`4`}"
+                    bind:letters="@{`ghi`}"
+                    bind:model="@{viewModel.numpadModel}" />
+
+                <include
+                    android:id="@+id/digit_5"
+                    android:layout_width="@dimen/abratel_dialer_key_height"
+                    android:layout_height="@dimen/abratel_dialer_key_height"
+                    android:layout_marginStart="@dimen/abratel_dialer_key_gap"
+                    android:layout_marginEnd="@dimen/abratel_dialer_key_gap"
+                    layout="@layout/call_numpad_digit_with_letters"
+                    bind:digit="@{`5`}"
+                    bind:letters="@{`jkl`}"
+                    bind:model="@{viewModel.numpadModel}" />
+
+                <include
+                    android:id="@+id/digit_6"
+                    android:layout_width="@dimen/abratel_dialer_key_height"
+                    android:layout_height="@dimen/abratel_dialer_key_height"
+                    android:layout_marginStart="@dimen/abratel_dialer_key_gap"
+                    android:layout_marginEnd="@dimen/abratel_dialer_key_gap"
+                    layout="@layout/call_numpad_digit_with_letters"
+                    bind:digit="@{`6`}"
+                    bind:letters="@{`mno`}"
+                    bind:model="@{viewModel.numpadModel}" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:gravity="center_horizontal"
+                android:orientation="horizontal">
+
+                <include
+                    android:id="@+id/digit_7"
+                    android:layout_width="@dimen/abratel_dialer_key_height"
+                    android:layout_height="@dimen/abratel_dialer_key_height"
+                    android:layout_marginStart="@dimen/abratel_dialer_key_gap"
+                    android:layout_marginEnd="@dimen/abratel_dialer_key_gap"
+                    layout="@layout/call_numpad_digit_with_letters"
+                    bind:digit="@{`7`}"
+                    bind:letters="@{`pqrs`}"
+                    bind:model="@{viewModel.numpadModel}" />
+
+                <include
+                    android:id="@+id/digit_8"
+                    android:layout_width="@dimen/abratel_dialer_key_height"
+                    android:layout_height="@dimen/abratel_dialer_key_height"
+                    android:layout_marginStart="@dimen/abratel_dialer_key_gap"
+                    android:layout_marginEnd="@dimen/abratel_dialer_key_gap"
+                    layout="@layout/call_numpad_digit_with_letters"
+                    bind:digit="@{`8`}"
+                    bind:letters="@{`tuv`}"
+                    bind:model="@{viewModel.numpadModel}" />
+
+                <include
+                    android:id="@+id/digit_9"
+                    android:layout_width="@dimen/abratel_dialer_key_height"
+                    android:layout_height="@dimen/abratel_dialer_key_height"
+                    android:layout_marginStart="@dimen/abratel_dialer_key_gap"
+                    android:layout_marginEnd="@dimen/abratel_dialer_key_gap"
+                    layout="@layout/call_numpad_digit_with_letters"
+                    bind:digit="@{`9`}"
+                    bind:letters="@{`wxyz`}"
+                    bind:model="@{viewModel.numpadModel}" />
+
+                <include
+                    android:id="@+id/digit_star"
+                    android:layout_width="@dimen/abratel_dialer_key_height"
+                    android:layout_height="@dimen/abratel_dialer_key_height"
+                    android:layout_marginStart="@dimen/abratel_dialer_key_gap"
+                    android:layout_marginEnd="@dimen/abratel_dialer_key_gap"
+                    layout="@layout/call_numpad_digit"
+                    bind:digit="@{`*`}"
+                    bind:model="@{viewModel.numpadModel}" />
+
+                <include
+                    android:id="@+id/digit_0"
+                    android:layout_width="@dimen/abratel_dialer_key_height"
+                    android:layout_height="@dimen/abratel_dialer_key_height"
+                    android:layout_marginStart="@dimen/abratel_dialer_key_gap"
+                    android:layout_marginEnd="@dimen/abratel_dialer_key_gap"
+                    layout="@layout/call_numpad_digit_with_plus"
+                    bind:digit="@{`0`}"
+                    bind:model="@{viewModel.numpadModel}" />
+
+                <include
+                    android:id="@+id/digit_sharp"
+                    android:layout_width="@dimen/abratel_dialer_key_height"
+                    android:layout_height="@dimen/abratel_dialer_key_height"
+                    android:layout_marginStart="@dimen/abratel_dialer_key_gap"
+                    android:layout_marginEnd="@dimen/abratel_dialer_key_gap"
+                    layout="@layout/call_numpad_digit"
+                    bind:digit="@{`#`}"
+                    bind:model="@{viewModel.numpadModel}" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:layout_marginBottom="12dp"
+                android:gravity="center_horizontal"
+                android:orientation="horizontal">
+
+                <!-- empty slot so the call button sits under the middle column -->
+                <View
+                    android:layout_width="@dimen/abratel_dialer_key_height"
+                    android:layout_height="@dimen/call_button_size"
+                    android:layout_marginStart="@dimen/abratel_dialer_key_gap"
+                    android:layout_marginEnd="@dimen/abratel_dialer_key_gap"
+                    android:visibility="invisible" />
+
+                <ImageView
+                    android:id="@+id/call"
+                    android:onClick="@{() -> viewModel.numpadModel.onCallClicked()}"
+                    android:layout_width="@dimen/abratel_dialer_key_height"
+                    android:layout_height="@dimen/call_button_size"
+                    android:layout_marginStart="@dimen/abratel_dialer_key_gap"
+                    android:layout_marginEnd="@dimen/abratel_dialer_key_gap"
+                    android:padding="14dp"
+                    android:src="@drawable/phone"
+                    android:contentDescription="@string/content_description_call_start"
+                    android:elevation="3dp"
+                    android:background="@drawable/abratel_call_button_background"
+                    app:tint="@color/bc_white" />
+
+                <ImageView
+                    android:id="@+id/backspace"
+                    android:onClick="@{() -> viewModel.numpadModel.onBackspaceClicked()}"
+                    android:onLongClick="@{() -> viewModel.numpadModel.onBackspaceLongClicked()}"
+                    android:layout_width="@dimen/abratel_dialer_key_height"
+                    android:layout_height="@dimen/call_button_size"
+                    android:layout_marginStart="@dimen/abratel_dialer_key_gap"
+                    android:layout_marginEnd="@dimen/abratel_dialer_key_gap"
+                    android:padding="15dp"
+                    android:src="@drawable/backspace_fill"
+                    android:contentDescription="@string/content_description_erase_last_input"
+                    android:background="@drawable/in_call_numpad_button_background"
+                    app:tint="?attr/color_abratel_key_text" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </androidx.core.widget.NestedScrollView>
+
+</layout>

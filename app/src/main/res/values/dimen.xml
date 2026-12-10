@@ -120,4 +120,5 @@
     <!-- Abratel: numpad of the "Dial" tab (3 columns; 6 columns of shorter keys on phones in landscape) -->
     <integer name="abratel_dialer_numpad_columns">3</integer>
     <dimen name="abratel_dialer_key_height">65dp</dimen>
+    <dimen name="abratel_dialer_key_gap">14dp</dimen>
 </resources>

@@ -14,4 +14,5 @@
     <!-- Abratel: numpad of the "Dial" tab -->
     <integer name="abratel_dialer_numpad_columns">6</integer>
     <dimen name="abratel_dialer_key_height">52dp</dimen>
+    <dimen name="abratel_dialer_key_gap">8dp</dimen>
 </resources>
