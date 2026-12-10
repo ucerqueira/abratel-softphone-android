@@ -134,8 +134,15 @@ class LinphoneUtils {
         @AnyThread
         fun getDisplayableAddress(address: Address?): String {
             if (address == null) return ""
-            if (corePreferences.abratelHideServerInfo) return address.username.orEmpty()
+            if (corePreferences.abratelHideServerInfo) return abratelExtensionOnly(address.username.orEmpty())
             return address.asStringUriOnly()
+        }
+
+        // Abratel: the phone app registers as "<extension>_app" on the PBX; people only know the extension
+        // number, so the technical suffix is never shown ("928_app" is displayed as "928")
+        @AnyThread
+        fun abratelExtensionOnly(user: String): String {
+            return if (user.endsWith("_app") && user.length > 4) user.dropLast(4) else user
         }
 
         // Abratel: display without server, same as above for a SIP URI only available as a string
@@ -144,8 +151,8 @@ class LinphoneUtils {
             if (!corePreferences.abratelHideServerInfo) return sipUri
             val hasScheme = sipUri.startsWith("sip:", true) || sipUri.startsWith("sips:", true)
             val withoutScheme = if (hasScheme) sipUri.substringAfter(":") else sipUri
-            if (withoutScheme.contains("@")) return withoutScheme.substringBefore("@")
-            return if (hasScheme) "" else withoutScheme
+            if (withoutScheme.contains("@")) return abratelExtensionOnly(withoutScheme.substringBefore("@"))
+            return if (hasScheme) "" else abratelExtensionOnly(withoutScheme)
         }
 
         @WorkerThread

@@ -19,7 +19,7 @@
     <string name="settings_tunnel_mode_always_label">Sempre</string>
     <string name="settings_tunnel_mode_auto_label">Automático</string>
     <string name="settings_advanced_title">Configurações avançadas</string>
-    <string name="sip_address">Endereço SIP</string>
+    <string name="sip_address">Ramal</string>
     <plurals name="days">
         <item quantity="one">%s dia</item>
         <item quantity="many">%s de dias</item>
@@ -130,7 +130,7 @@
     <string name="welcome_page_2_title">Seguro</string>
     <string name="welcome_page_3_title">Código aberto</string>
     <string name="welcome_page_3_message">Um aplicativo <b>gratuito</b> e de código aberto desde <b>2001</b> .</string>
-    <string name="sip_address_copied_to_clipboard_toast">Endereço SIP copiado para a área de transferência</string>
+    <string name="sip_address_copied_to_clipboard_toast">Ramal copiado para a área de transferência</string>
     <string name="new_account_configured_toast">Nova conta configurada</string>
     <string name="file_successfully_exported_to_media_store_toast">O arquivo foi exportado para a galeria nativa</string>
     <string name="export_file_to_media_store_error_toast">Erro ao tentar exportar o arquivo para a galeria nativa</string>
@@ -270,7 +270,7 @@
     <string name="contact_editor_dialog_abort_confirmation_title">Não salvar alterações?</string>
     <string name="contact_editor_dialog_abort_confirmation_message">Todas as alterações serão perdidas</string>
     <string name="contact_editor_mandatory_field_not_filled_toast">Por favor, preencha o nome, sobrenome ou nome da empresa</string>
-    <string name="contact_details_numbers_and_addresses_title">Números de telefone e endereços SIP</string>
+    <string name="contact_details_numbers_and_addresses_title">Números</string>
     <string name="contact_details_company_name">Empresa:</string>
     <string name="contact_details_job_title">Cargo:</string>
     <string name="contact_details_trust_title">Confiança</string>
@@ -298,13 +298,13 @@
     <string name="history_dialog_delete_all_call_logs_message">Todas as chamadas serão removidas do histórico.</string>
     <string name="history_dialog_delete_call_logs_message">Todas as chamadas serão removidas do histórico.</string>
     <string name="contacts_list_empty">Nenhum contato no momento…</string>
-    <string name="contacts_list_sip_empty">Nenhum contato SIP no momento…</string>
+    <string name="contacts_list_sip_empty">Nenhum contato de ramal no momento…</string>
     <string name="contacts_change_filter_label">Alterar filtro</string>
     <string name="contacts_list_favourites_title">Favoritos</string>
     <string name="contacts_list_all_contacts_title">Todos os contatos</string>
     <string name="contacts_list_filter_popup_see_all">Ver todos</string>
     <string name="contacts_list_filter_popup_see_linphone_only">Ver contatos &appName;</string>
-    <string name="contacts_list_filter_popup_see_sip_only">Ver contatos SIP</string>
+    <string name="contacts_list_filter_popup_see_sip_only">Ver só contatos de ramal</string>
     <string name="contact_new_title">Novo contato</string>
     <string name="contact_edit_title">Editar contato</string>
     <string name="contact_editor_first_name">Nome</string>
@@ -370,7 +370,7 @@
     <string name="contact_details_phone_number_copied_to_clipboard_toast">Número copiado para a área de transferência</string>
     <string name="contact_dialog_increase_trust_level_title">Aumentar nível de confiança</string>
     <string name="contact_dialog_increase_trust_level_message">Você está prestes a fazer uma chamada para o dispositivo %2$s de %1$s.\nVocê quer fazer a chamada?</string>
-    <string name="contact_dialog_pick_phone_number_or_sip_address_title">Escolha um número ou um endereço SIP</string>
+    <string name="contact_dialog_pick_phone_number_or_sip_address_title">Escolha um número</string>
     <string name="contact_presence_status_online">Online</string>
     <string name="contact_presence_status_was_online_on">Online em %s</string>
     <string name="contact_presence_status_was_online_today_at">Online hoje às %s</string>
@@ -803,7 +803,7 @@
     <string name="car_favorites_contacts_list_empty">Nenhum contato favorito ainda</string>
     <string name="menu_add_address_to_contacts">Adicionar aos contatos</string>
     <string name="menu_see_existing_contact">Ver contato</string>
-    <string name="menu_copy_sip_address">Copiar endereço SIP</string>
+    <string name="menu_copy_sip_address">Copiar número</string>
     <string name="menu_copy_phone_number">Copiar número de telefone</string>
     <string name="menu_delete_history">Excluir histórico</string>
     <string name="menu_delete_selected_item">Excluir</string>
