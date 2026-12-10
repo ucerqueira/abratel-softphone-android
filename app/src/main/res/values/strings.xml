@@ -1109,4 +1109,5 @@
     <string name="abratel_support_done">Ticket no. %s opened. Abratel support will reply to the e-mail on your account.</string>
     <string name="abratel_support_error">Couldn\'t send right now. Try again or use the portal.</string>
     <string name="abratel_reconfigure_open_portal">Open the portal</string>
+    <string name="abratel_assistant_email_hint">Or open the set-up e-mail you received on this phone and tap “Configurar o ramal”.</string>
 </resources>

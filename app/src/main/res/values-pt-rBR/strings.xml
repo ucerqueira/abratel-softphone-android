@@ -979,4 +979,5 @@
     <string name="content_description_chat_cancel_edit">Cancela a edição da mensagem</string>
     <string name="content_description_close_drawer_menu">Fecha o menu</string>
     <string name="abratel_reconfigure_open_portal">Abrir o portal</string>
+    <string name="abratel_assistant_email_hint">Ou abra neste celular o e-mail de configuração que você recebeu e toque em “Configurar o ramal”.</string>
 </resources>
