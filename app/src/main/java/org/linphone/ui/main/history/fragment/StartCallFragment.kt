@@ -62,10 +62,10 @@ class StartCallFragment : GenericAddressPickerFragment() {
         // Abratel: biggest text size (between max and min) with which the typed number fits in the field;
         // below the minimum the single line field scrolls, keeping the last digits visible
         // (also used by the "Dial" tab, AbratelDialerFragment)
-        fun abratelFitDialedNumber(field: TextView) {
+        fun abratelFitDialedNumber(field: TextView, maxSp: Float = ABRATEL_DIAL_TEXT_MAX_SP) {
             val text = field.text?.toString().orEmpty()
             val available = field.width - field.compoundPaddingLeft - field.compoundPaddingRight
-            var size = if (text.isEmpty()) ABRATEL_DIAL_TEXT_MIN_SP else ABRATEL_DIAL_TEXT_MAX_SP
+            var size = if (text.isEmpty()) ABRATEL_DIAL_TEXT_MIN_SP else maxSp
             val metrics = field.resources.displayMetrics
             if (text.isNotEmpty() && available > 0) {
                 val paint = TextPaint(field.paint)

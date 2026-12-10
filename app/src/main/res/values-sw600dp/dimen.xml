@@ -13,5 +13,10 @@
     <!-- Abratel: numpad of the "Dial" tab, tablets have room for the 3 columns in landscape too -->
     <integer name="abratel_dialer_numpad_columns">3</integer>
     <dimen name="abratel_dialer_key_height">65dp</dimen>
-    <dimen name="abratel_dialer_key_gap">22dp</dimen>
+    <dimen name="abratel_dialer_key_gap">10dp</dimen>
+    <dimen name="abratel_dialer_row_gap">16dp</dimen>
+    <dimen name="abratel_dialer_side_padding">140dp</dimen>
+    <dimen name="abratel_dialer_digit_text_size">40sp</dimen>
+    <dimen name="abratel_dialer_letters_text_size">14sp</dimen>
+    <dimen name="abratel_dialer_action_padding">26dp</dimen>
 </resources>

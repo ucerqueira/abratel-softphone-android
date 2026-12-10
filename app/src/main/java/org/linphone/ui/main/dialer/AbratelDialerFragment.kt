@@ -26,6 +26,10 @@ import org.linphone.utils.removeCharacterAtPosition
 
 @UiThread
 class AbratelDialerFragment : AbstractMainFragment() {
+    companion object {
+        private const val ABRATEL_DIALER_NUMBER_MAX_SP = 40f
+    }
+
     private lateinit var binding: AbratelDialerFragmentBinding
 
     private lateinit var dialerViewModel: AbratelDialerViewModel
@@ -57,8 +61,9 @@ class AbratelDialerFragment : AbstractMainFragment() {
         number.showSoftInputOnFocus = false
 
         // The typed number always stays on one line, the text shrinks to fit the field
-        number.doAfterTextChanged { StartCallFragment.abratelFitDialedNumber(number) }
-        number.doOnLayout { StartCallFragment.abratelFitDialedNumber(number) }
+        // (bigger than in the "new call" screen: on the Dial tab the number is the main thing on screen)
+        number.doAfterTextChanged { StartCallFragment.abratelFitDialedNumber(number, ABRATEL_DIALER_NUMBER_MAX_SP) }
+        number.doOnLayout { StartCallFragment.abratelFitDialedNumber(number, ABRATEL_DIALER_NUMBER_MAX_SP) }
 
         dialerViewModel.appendDigitEvent.observe(viewLifecycleOwner) {
             it.consume { digit ->
