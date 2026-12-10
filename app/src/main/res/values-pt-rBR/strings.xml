@@ -878,6 +878,11 @@
     <string name="abratel_transfer_title">Transferir</string>
     <string name="abratel_transfer_hint">Ramal de destino</string>
     <string name="abratel_transfer_send">Enviar</string>
+    <string name="abratel_transfer_progress_title">Transferindo para %1$s</string>
+    <string name="abratel_transfer_progress_message">O destino está tocando. Desista para a chamada voltar para você, ou conclua para entregar a chamada agora.</string>
+    <string name="abratel_transfer_progress_cancel">Desistir</string>
+    <string name="abratel_transfer_progress_finish">Concluir</string>
+    <string name="abratel_transfer_progress_talk">Falar antes</string>
     <string name="abratel_qr_code_expired_or_invalid">QR code vencido ou inválido. Gere um novo no portal.</string>
     <string name="abratel_battery_title">Receber chamadas com a tela bloqueada</string>
     <string name="abratel_battery_message">Para o telefone tocar com a tela bloqueada, permita que este aplicativo funcione sem restrição de bateria.</string>

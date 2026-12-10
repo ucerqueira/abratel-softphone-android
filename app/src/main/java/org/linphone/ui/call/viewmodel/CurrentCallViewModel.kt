@@ -930,6 +930,21 @@ class CurrentCallViewModel
     // Abratel: PBX (Asterisk) attended transfer using DTMFs: sends the feature code, waits for the PBX
     // to recognise it and start collecting digits, then sends the destination followed by #
     @UiThread
+    // Abratel: sends a PBX feature code in the current call (e.g. *1 = give up an attended transfer
+    // that is still ringing and get the caller back)
+    @UiThread
+    fun abratelSendFeatureCode(code: String) {
+        if (code.isEmpty()) return
+        coreContext.postOnCoreThread {
+            if (!::currentCall.isInitialized) return@postOnCoreThread
+            val call = currentCall
+            if (isCallEnded(call)) return@postOnCoreThread
+            Log.i("$TAG Sending feature code [$code] using DTMFs")
+            val result = call.sendDtmfs(code)
+            if (result != 0) Log.e("$TAG Failed to send feature code [$code], result is [$result]")
+        }
+    }
+
     fun dtmfTransferTo(featureCode: String, destination: String, delayMs: Long) {
         if (featureCode.isEmpty() || destination.isEmpty()) return
         coreContext.postOnCoreThread {

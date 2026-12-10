@@ -68,6 +68,9 @@ class ActiveCallFragment : GenericCallFragment() {
 
         // Abratel: Asterisk attended transfer feature code (features.conf atxfer)
         private const val DTMF_TRANSFER_FEATURE_CODE = "*2"
+        // Abratel: Asterisk code to give up an attended transfer (features.conf atxferabort, default *1):
+        // the destination stops ringing and the caller comes back
+        private const val DTMF_TRANSFER_ABORT_CODE = "*1"
         private const val DTMF_TRANSFER_AUTO_SEND_DELAY_MS = 3000L
 
         // Time given to the PBX to recognise the feature code before sending the destination
@@ -448,6 +451,26 @@ class ActiveCallFragment : GenericCallFragment() {
         cleanVideoPreview(binding.localPreviewVideoSurface)
     }
 
+    // Abratel: after the destination is sent the PBX is ringing it. The user can give up (caller comes back),
+    // finish now (hang up: the caller stays with the destination) or just close this and talk to the
+    // destination first.
+    private fun showDtmfTransferInProgressDialog(destination: String) {
+        val context = context ?: return
+        AlertDialog.Builder(context)
+            .setTitle(getString(R.string.abratel_transfer_progress_title, destination))
+            .setMessage(R.string.abratel_transfer_progress_message)
+            .setNegativeButton(R.string.abratel_transfer_progress_cancel) { _, _ ->
+                Log.i("$TAG Giving up PBX transfer")
+                callViewModel.abratelSendFeatureCode(DTMF_TRANSFER_ABORT_CODE)
+            }
+            .setPositiveButton(R.string.abratel_transfer_progress_finish) { _, _ ->
+                Log.i("$TAG Completing PBX transfer by hanging up")
+                callViewModel.hangUp()
+            }
+            .setNeutralButton(R.string.abratel_transfer_progress_talk, null)
+            .show()
+    }
+
     private fun showDtmfTransferDialog() {
         if (dtmfTransferDialog != null) return
 
@@ -476,6 +499,7 @@ class ActiveCallFragment : GenericCallFragment() {
                     DTMF_TRANSFER_FEATURE_CODE_DELAY_MS
                 )
                 dialog?.dismiss()
+                showDtmfTransferInProgressDialog(digits)
             }
         }
 
