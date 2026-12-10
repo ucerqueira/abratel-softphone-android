@@ -3,7 +3,7 @@ name: abratel-softphone-build
 # Compila o Abratel Softphone (APK assinado) e abre num emulador para ver se não cai.
 on:
   push:
-    branches: [abratel]
+    branches: [abratel, abratel-sdk]
     tags: ['abratel-v*']
   workflow_dispatch:
     inputs:
@@ -14,6 +14,13 @@ on:
 
 permissions:
   contents: write
+
+env:
+  # Linphone SDK compilado pela Abratel (G.729 + enxuto, config slim-noxerces do repositório
+  # abratel-softphone-sdk-build). O maven_repository.zip fica como release PRIVADO deste repositório
+  # (o GITHUB_TOKEN daqui não lê o outro repositório privado). Trocar de SDK = novo release + estas 2 linhas.
+  ABRATEL_SDK_TAG: sdk-5.5.48-abratel1
+  ABRATEL_SDK_SHA256: 'ff20b59a7c10fea93a3921482720f9a590768c8bea22a3c1fd6d424c80c8dafe'
 
 jobs:
   build:
@@ -43,14 +50,30 @@ jobs:
           test -n "$KEYSTORE_BASE64" || { echo "::error::secret KEYSTORE_BASE64 ausente"; exit 1; }
           echo "$KEYSTORE_BASE64" | base64 -d > app/abratel-softphone.jks
           printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=abratel-softphone.jks\n' "$KEYSTORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > keystore.properties
+      - name: Linphone SDK da Abratel (release privado deste repositório)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$ABRATEL_SDK_TAG" --repo "$GITHUB_REPOSITORY" -p maven_repository.zip -D "$RUNNER_TEMP"
+          echo "$ABRATEL_SDK_SHA256  $RUNNER_TEMP/maven_repository.zip" | sha256sum -c -
+          # Só o maven_repository: com libs/ e libs-debug/ ao lado o app/build.gradle.kts ligaria o Crashlytics
+          rm -rf sdk; mkdir sdk
+          unzip -q "$RUNNER_TEMP/maven_repository.zip" 'maven_repository/*' -d sdk
+          rm -f "$RUNNER_TEMP/maven_repository.zip"
+          ls sdk; cat sdk/maven_repository/org/linphone/linphone-sdk-android/maven-metadata.xml
+          echo "ABRATEL_SDK_DIR=$PWD/sdk" >> "$GITHUB_ENV"
       - name: APK de teste (x86_64, emulador)
         run: |
-          ./gradlew assembleRelease -PabratelAbis=x86_64 --no-daemon --stacktrace
+          ( set -o pipefail; ./gradlew assembleRelease -PabratelAbis=x86_64 "-PLinphoneSdkBuildDir=$ABRATEL_SDK_DIR" --no-daemon --stacktrace | tee gradle-x86_64.log )
+          grep -q "Using locally built SDK from maven repository" gradle-x86_64.log || { echo "::error::o gradle não usou o SDK da Abratel"; exit 1; }
+          grep "Linphone SDK used is" gradle-x86_64.log | sort -u; rm -f gradle-x86_64.log
           cp app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/abratel-softphone-teste-x86_64.apk"
       - name: APK final (ARM, um por ABI)
         run: |
           rm -f app/build/outputs/apk/release/*.apk
-          ./gradlew assembleRelease --no-daemon --stacktrace
+          ( set -o pipefail; ./gradlew assembleRelease "-PLinphoneSdkBuildDir=$ABRATEL_SDK_DIR" --no-daemon --stacktrace | tee gradle-arm.log )
+          grep -q "Using locally built SDK from maven repository" gradle-arm.log || { echo "::error::o gradle não usou o SDK da Abratel"; exit 1; }
+          rm -f gradle-arm.log
           ls -la app/build/outputs/apk/release/
           # Principal (arm64-v8a, aparelhos atuais) mantém o nome de sempre; o de 32 bits vai à parte
           cp app/build/outputs/apk/release/*-arm64-v8a.apk abratel-softphone.apk
@@ -61,6 +84,14 @@ jobs:
             grep -qi "certificate SHA-256 digest: 4c53accb1f0d4d7c3e92674df8c069db7e6b192236d385033f3c3644281c1292" verify.txt || { echo "::error::certificado inesperado em $apk"; exit 1; }
           done
           unzip -l abratel-softphone.apk | grep -c "lib/arm64-v8a/" ; unzip -l abratel-softphone.apk | grep "lib/armeabi-v7a/" && { echo "::error::APK principal ainda leva armeabi-v7a"; exit 1; } || true
+          # O SDK da Abratel tem que estar dentro dos três APKs: G.729 (bcg729) no mediastreamer2
+          for par in abratel-softphone.apk:arm64-v8a abratel-softphone-armv7.apk:armeabi-v7a abratel-softphone-teste-x86_64.apk:x86_64; do
+            apk=${par%%:*}; abi=${par##*:}
+            unzip -l "$apk" | grep "lib/$abi/" | awk '{print $1, $4}'
+            n=$(unzip -p "$apk" "lib/$abi/libmediastreamer2.so" | grep -a -c "MSBCG729Enc" || true)
+            echo "$apk ($abi): MSBCG729Enc em libmediastreamer2.so = $n linha(s)"
+            [ "$n" -gt 0 ] || { echo "::error::$apk sem G.729 (não é o SDK da Abratel)"; exit 1; }
+          done
           sha256sum abratel-softphone*.apk; ls -la abratel-softphone*.apk
           git checkout keystore.properties; rm -f app/abratel-softphone.jks
       - uses: actions/upload-artifact@v4
