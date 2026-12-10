@@ -455,8 +455,8 @@
     <string name="account_settings_replace_plus_by_00_title">Replace + by 00 when formatting phone numbers</string>
     <string name="account_settings_update_password_title">Update password</string>
 
-    <string name="account_settings_dialog_invalid_password_title">Authentication needed</string>
-    <string name="account_settings_dialog_invalid_password_message">Connection failed because authentication is missing or invalid for account \n%s.\n\nYou can provide password again, or check your account configuration in the settings.</string>
+    <string name="account_settings_dialog_invalid_password_title">Set up the extension again</string>
+    <string name="account_settings_dialog_invalid_password_message">Access for extension %s on this device was renewed and the previous setup is no longer valid.\n\nTo use it again, choose one:\n\n1. Open the most recent setup e-mail and tap “Configurar o ramal”.\n\n2. In the Customer Portal, go to Ramais › Mais opções › Usar no celular and generate a new QR code.\n\nNo password needs to be typed. If in doubt, contact Abratel support.</string>
     <string name="account_settings_dialog_invalid_password_hint">Password</string>
     <string name="account_failed_to_find_identity_toast">Failed to find matching account!</string>
 
@@ -1108,4 +1108,5 @@
     <string name="abratel_support_close">Close</string>
     <string name="abratel_support_done">Ticket no. %s opened. Abratel support will reply to the e-mail on your account.</string>
     <string name="abratel_support_error">Couldn\'t send right now. Try again or use the portal.</string>
+    <string name="abratel_reconfigure_open_portal">Open the portal</string>
 </resources>

@@ -911,9 +911,13 @@ class MainActivity : GenericActivity() {
     private fun showAuthenticationRequestedDialog(identity: String) {
         currentlyDisplayedAuthDialog?.dismiss()
 
+        // Abratel: nobody types the extension password (it is random and delivered by the portal),
+        // so instead of asking for it we explain how to configure the extension again
         val label = AppUtils.getFormattedString(
             R.string.account_settings_dialog_invalid_password_message,
-            identity
+            LinphoneUtils.abratelExtensionOnly(
+                identity.substringAfter("sip:").substringBefore("@")
+            )
         )
         val model = PasswordDialogModel(label)
         val dialog = DialogUtils.getAuthRequestedDialog(this, model)
@@ -925,9 +929,14 @@ class MainActivity : GenericActivity() {
         }
 
         model.confirmEvent.observe(this) {
-            it.consume { password ->
-                coreContext.postOnCoreThread {
-                    coreContext.updateAuthInfo(password)
+            it.consume {
+                // Abratel: the main button opens the customer portal, where a new QR code can be generated
+                try {
+                    startActivity(
+                        Intent(Intent.ACTION_VIEW, Uri.parse("https://portal.abratel.com.br/cliente"))
+                    )
+                } catch (e: Exception) {
+                    Log.e("$TAG Failed to open customer portal: $e")
                 }
                 dialog.dismiss()
             }
