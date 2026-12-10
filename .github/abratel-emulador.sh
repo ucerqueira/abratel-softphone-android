@@ -140,6 +140,9 @@ if [ -z "$PROV_URL" ]; then
     <entry name="reg_identity" overwrite="true">"Teste" &lt;sip:1000@teste.invalid&gt;</entry>
     <entry name="reg_sendregister" overwrite="true">0</entry>
   </section>
+  <section name="app">
+    <entry name="keep_service_alive" overwrite="true">1</entry>
+  </section>
 </config>
 XML
   python3 -m http.server 8765 --bind 0.0.0.0 --directory "$RUNNER_TEMP/abratel-conta" >/dev/null 2>&1 &
