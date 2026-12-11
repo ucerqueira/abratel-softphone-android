@@ -141,7 +141,7 @@ class CurrentCallViewModel
 
     val isMediaEncrypted = MutableLiveData<Boolean>()
 
-    val hideVideo = MutableLiveData<Boolean>()
+    val hideVideo = MutableLiveData<Boolean>(true)
 
     val callStatsModel = CallStatsModel()
 
@@ -544,7 +544,8 @@ class CurrentCallViewModel
             core.addListener(coreListener)
 
             isRecordingEnabled.postValue(!corePreferences.disableCallRecordings)
-            hideVideo.postValue(!core.isVideoEnabled)
+            // Abratel: voice only, no video button during calls
+            hideVideo.postValue(true)
             showSwitchCamera.postValue(coreContext.showSwitchCameraButton())
 
             val call = core.currentCall ?: core.calls.firstOrNull()
