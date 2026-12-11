@@ -17,7 +17,7 @@
     <dimen name="abratel_dialer_key_gap">5dp</dimen>
     <dimen name="abratel_dialer_row_gap">8dp</dimen>
     <dimen name="abratel_dialer_side_padding">14dp</dimen>
-    <dimen name="abratel_dialer_digit_text_size">22sp</dimen>
-    <dimen name="abratel_dialer_letters_text_size">9sp</dimen>
+    <dimen name="abratel_dialer_digit_text_size">26sp</dimen>
+    <dimen name="abratel_dialer_letters_text_size">10sp</dimen>
     <dimen name="abratel_dialer_action_padding">14dp</dimen>
 </resources>
