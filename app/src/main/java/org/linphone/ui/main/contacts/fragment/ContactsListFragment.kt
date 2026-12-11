@@ -46,6 +46,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import org.linphone.LinphoneApplication.Companion.coreContext
 import java.io.File
 import org.linphone.R
+import org.linphone.abratel.AbratelCompanyContacts
 import org.linphone.core.FriendList
 import org.linphone.core.tools.Log
 import org.linphone.databinding.ContactsListFilterPopupMenuBinding
@@ -294,6 +295,9 @@ class ContactsListFragment : AbstractMainFragment() {
 
     override fun onResume() {
         super.onResume()
+
+        // Abratel: company contacts are fetched again when the tab is opened and the list is older than 5 minutes
+        AbratelCompanyContacts.refresh(AbratelCompanyContacts.MAX_AGE_CONTACTS_TAB_MS)
 
         coreContext.postOnCoreThread { core ->
             val cardDavFriendList = core.friendsLists.find {

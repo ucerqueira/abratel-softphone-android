@@ -110,18 +110,20 @@ fi
 # assistente e ver a tela inicial do app (aba Discar), trocar de aba e digitar. Nada aqui reprova o teste,
 # a não ser o app cair (verificado abaixo, no logcat completo).
 toca() {
-  # $1 = texto exato do elemento na tela
+  # $1 = texto exato do elemento na tela (sem nenhum com esse texto, vale a descrição do elemento: botões só com ícone)
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml toque-ui.xml >/dev/null 2>&1 || return 1
   XY=$(python3 -c '
 import re, sys
 alvo = sys.argv[1]
-for no in re.findall(r"<node [^>]*>", open("toque-ui.xml", encoding="utf-8").read()):
-    t = re.search(r" text=\"([^\"]*)\"", no)
-    b = re.search(r" bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", no)
-    if t and b and t.group(1) == alvo:
-        x1, y1, x2, y2 = map(int, b.groups())
-        print((x1 + x2) // 2, (y1 + y2) // 2)
-        break
+nos = re.findall(r"<node [^>]*>", open("toque-ui.xml", encoding="utf-8").read())
+for atributo in ("text", "content-desc"):
+    for no in nos:
+        t = re.search(" " + atributo + r"=\"([^\"]*)\"", no)
+        b = re.search(r" bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", no)
+        if t and b and t.group(1) == alvo:
+            x1, y1, x2, y2 = map(int, b.groups())
+            print((x1 + x2) // 2, (y1 + y2) // 2)
+            sys.exit(0)
 ' "$1")
   rm -f toque-ui.xml
   [ -n "$XY" ] || { echo "::warning::elemento [$1] não encontrado na tela"; return 1; }
@@ -143,8 +145,22 @@ if [ -z "$PROV_URL" ]; then
   <section name="app">
     <entry name="keep_service_alive" overwrite="true">1</entry>
   </section>
+  <section name="ui">
+    <entry name="abratel_contacts_url" overwrite="true">http://10.0.2.2:8765/contatos-teste.json</entry>
+  </section>
 </config>
 XML
+  # Contatos da empresa: lista de mentira servida pelo próprio runner (nunca o portal de produção, nenhuma chave
+  # de verdade). O ramal 1000 é o do próprio aparelho de teste: não pode aparecer na lista.
+  cat > "$RUNNER_TEMP/abratel-conta/contatos-teste.json" <<'JSON'
+{"versao":1,"empresa":"Empresa Teste","contatos":[
+{"nome":"Teste (este aparelho)","ramal":"1000","telefone":"","whatsapp":"","email":""},
+{"nome":"Ana Souza","ramal":"1001","telefone":"","whatsapp":"","email":""},
+{"nome":"Bruno Lima","ramal":"1002","telefone":"","whatsapp":"","email":""},
+{"nome":"Carla Dias","ramal":"1003","telefone":"","whatsapp":"","email":""},
+{"nome":"Financeiro","ramal":"1004","telefone":"","whatsapp":"","email":""},
+{"nome":"Recepção","ramal":"1005","telefone":"","whatsapp":"","email":""}]}
+JSON
   python3 -m http.server 8765 --bind 0.0.0.0 --directory "$RUNNER_TEMP/abratel-conta" >/dev/null 2>&1 &
   SERVIDOR=$!
   sleep 2
@@ -157,7 +173,7 @@ XML
     adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -q "provisioning state" && break
   done
   adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "provisioning state \[[A-Za-z]*\]" | uniq -c
-  kill $SERVIDOR 2>/dev/null || true
+  # O servidor continua de pé: o app busca os contatos da empresa nele a cada abertura (é desligado mais abaixo)
   sleep 3
   adb shell am force-stop $PKG
   adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
@@ -170,6 +186,26 @@ XML
     # Troca de aba e volta
     toca "History" && foto tela6-chamadas.png
     toca "Contacts" && foto tela7-contatos.png
+    echo "== contatos da empresa (lista de mentira do runner) na aba Contatos"
+    textos_da_tela tela7-ui.xml
+    if grep -q 'text="Ana Souza"' tela7-ui.xml 2>/dev/null && grep -q 'text="Extension 1001 · Empresa Teste"' tela7-ui.xml 2>/dev/null; then
+      echo "CONTATOS DA EMPRESA: aparecem na aba Contatos, marcados com o ramal e a empresa"
+    else
+      echo "::warning::os contatos da empresa não apareceram na aba Contatos"
+    fi
+    grep -q 'este aparelho' tela7-ui.xml 2>/dev/null && echo "::warning::o ramal do próprio aparelho (1000) apareceu na lista de contatos"
+    # Abre um contato da empresa: não pode ter lápis de editar nem as ações Editar / Apagar
+    if toca "Ana Souza"; then
+      foto tela17-contato-da-empresa.png
+      echo "== textos na tela do contato da empresa"
+      textos_da_tela tela17-ui.xml
+      grep -q 'text="Edit"\|text="Delete"\|content-desc="Edit contact"' tela17-ui.xml 2>/dev/null && echo "::warning::o contato da empresa mostra Editar / Apagar"
+      adb shell input swipe 160 520 160 180 300; sleep 3
+      foto tela17b-contato-da-empresa-acoes.png
+      textos_da_tela tela17b-ui.xml >/dev/null
+      grep -q 'text="Edit"\|text="Delete"' tela17b-ui.xml 2>/dev/null && echo "::warning::o contato da empresa mostra Editar / Apagar"
+      adb shell input keyevent KEYCODE_BACK; sleep 3
+    fi
     toca "Dial"
     # Digita no teclado da tela
     for d in 3 2 3 7 "*" "#" 0; do toca "$d" >/dev/null; done
@@ -199,9 +235,65 @@ XML
     else
       echo "::warning::depois de reabrir o app não está na aba Discar"
     fi
+    # Contatos da empresa, atualização: a lista do servidor mudou (saiu a Carla, entrou o Diego, o Bruno mudou de
+    # nome); o app busca de novo ao abrir
+    cat > "$RUNNER_TEMP/abratel-conta/contatos-teste.json" <<'JSON'
+{"versao":2,"empresa":"Empresa Teste","contatos":[
+{"nome":"Teste (este aparelho)","ramal":"1000","telefone":"","whatsapp":"","email":""},
+{"nome":"Ana Souza","ramal":"1001","telefone":"","whatsapp":"","email":""},
+{"nome":"Bruno Lima Vendas","ramal":"1002","telefone":"","whatsapp":"","email":""},
+{"nome":"Financeiro","ramal":"1004","telefone":"","whatsapp":"","email":""},
+{"nome":"Recepção","ramal":"1005","telefone":"","whatsapp":"","email":""},
+{"nome":"Diego Alves","ramal":"1006","telefone":"","whatsapp":"","email":""}]}
+JSON
+    adb shell am force-stop $PKG
+    adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+    sleep 15
+    toca "Contacts" && foto tela18-contatos-atualizados.png
+    textos_da_tela tela18-ui.xml >/dev/null
+    if grep -q 'text="Diego Alves"' tela18-ui.xml 2>/dev/null && grep -q 'text="Bruno Lima Vendas"' tela18-ui.xml 2>/dev/null && ! grep -q 'text="Carla Dias"' tela18-ui.xml 2>/dev/null; then
+      echo "CONTATOS DA EMPRESA: lista atualizada (ramal novo entrou, removido saiu, nome trocado)"
+    else
+      echo "::warning::a lista de contatos da empresa não acompanhou a mudança do servidor"
+    fi
+    # Servidor fora do ar: a última lista boa continua (guardada no aparelho)
+    kill $SERVIDOR 2>/dev/null || true; SERVIDOR=""
+    adb shell am force-stop $PKG
+    adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+    sleep 15
+    toca "Contacts" && foto tela19-contatos-sem-servidor.png
+    textos_da_tela tela19-ui.xml >/dev/null
+    if grep -q 'text="Diego Alves"' tela19-ui.xml 2>/dev/null; then
+      echo "CONTATOS DA EMPRESA: sem servidor, a última lista continua na tela"
+    else
+      echo "::warning::sem servidor a lista de contatos da empresa sumiu"
+    fi
+    # Nome do contato na chamada e no Histórico: liga para o ramal 1001 (a chamada não completa, a conta é fictícia)
+    toca "Dial"
+    for d in 1 0 0 1; do toca "$d" >/dev/null; done
+    if toca "Starts a call"; then
+      sleep 2
+      foto tela20-chamando-contato-da-empresa.png
+      echo "== textos na tela da chamada para o ramal 1001"
+      textos_da_tela tela20-ui.xml
+      sleep 15
+      adb shell dumpsys activity activities | grep -E "ResumedActivity" | grep -q "CallActivity" && { adb shell input keyevent KEYCODE_ENDCALL; sleep 4; }
+      toca "History" && foto tela21-historico-com-nome.png
+      echo "== textos no Histórico depois da chamada para o ramal 1001"
+      textos_da_tela tela21-ui.xml
+      if grep -q 'text="Ana Souza"' tela21-ui.xml 2>/dev/null; then
+        echo "CONTATOS DA EMPRESA: o Histórico mostra o nome do contato (Ana Souza) no lugar do ramal 1001"
+      else
+        echo "::warning::o Histórico não mostrou o nome do contato da empresa"
+      fi
+      toca "Dial"
+    fi
+    echo "== contatos da empresa no log do app"
+    adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "company contacts.*" | tail -8
   else
     echo "::warning::a tela inicial não mostrou a aba Discar (conta fictícia não aplicada?)"
   fi
+  [ -n "$SERVIDOR" ] && kill $SERVIDOR 2>/dev/null || true
 fi
 
 # Notificação do serviço que mantém o ramal registrado (keep-alive): arrasta para o lado e vê se ela volta.

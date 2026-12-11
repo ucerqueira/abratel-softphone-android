@@ -48,6 +48,7 @@ import kotlin.system.exitProcess
 import org.linphone.BuildConfig
 import org.linphone.LinphoneApplication.Companion.coreContext
 import org.linphone.LinphoneApplication.Companion.corePreferences
+import org.linphone.abratel.AbratelCompanyContacts
 import org.linphone.compatibility.Compatibility
 import org.linphone.contacts.ContactsManager
 import org.linphone.core.tools.Log
@@ -283,6 +284,11 @@ class CoreContext
         ) {
             // Abratel: always visible in logcat (SDK logs aren't in release builds), used by the emulator test
             android.util.Log.i(ABRATEL_LOGCAT_TAG, "registration state [$state]")
+            // Abratel: the registration is refreshed every few minutes, good moment to update the company
+            // contacts when they are older than 30 minutes (no timer nor service of our own)
+            if (state == RegistrationState.Ok) {
+                AbratelCompanyContacts.refreshOnCoreThread(core, AbratelCompanyContacts.MAX_AGE_BACKGROUND_MS)
+            }
         }
 
         @WorkerThread
@@ -300,6 +306,10 @@ class CoreContext
                     Log.i("$TAG Clearing one-time remote provisioning URI")
                     core.provisioningUri = null
                 }
+            }
+            if (status == ConfiguringState.Successful) {
+                // Abratel: the activation brings the address of the company contacts
+                AbratelCompanyContacts.refreshOnCoreThread(core, 0L)
             }
 
             if (status == ConfiguringState.Successful) {
@@ -852,6 +862,8 @@ class CoreContext
         }
 
         contactsManager.onCoreStarted(core)
+        // Abratel: company contacts, from the cache file right away and then from the portal
+        AbratelCompanyContacts.refreshOnCoreThread(core, 0L)
         telecomManager.onCoreStarted(core)
         notificationsManager.onCoreStarted(core, oldVersion < 600000) // Re-create channels when migrating from a non 6.0 version
         Log.i("$TAG Started contacts, telecom & notifications managers")
@@ -880,6 +892,7 @@ class CoreContext
     private fun onCoreStopped() {
         Log.w("$TAG Core is being shut down, notifying managers so they can remove their listeners and do some cleanup if needed")
         contactsManager.onCoreStopped(core)
+        AbratelCompanyContacts.onCoreStopped()
         telecomManager.onCoreStopped(core)
         notificationsManager.onCoreStopped(core)
     }
@@ -990,6 +1003,8 @@ class CoreContext
             if (corePreferences.keepServiceAlive && !keepAliveServiceStarted) {
                 startKeepAliveService()
             }
+            // Abratel: app is back on screen, update the company contacts when older than 30 minutes
+            AbratelCompanyContacts.refreshOnCoreThread(core, AbratelCompanyContacts.MAX_AGE_BACKGROUND_MS)
             // Abratel: app is back on screen, put the keep-alive notification back if the user swiped it away
             postOnMainThread { notificationsManager.restoreKeepAliveNotification() }
         }

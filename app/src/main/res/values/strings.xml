@@ -1111,4 +1111,6 @@
     <string name="abratel_support_error">Couldn\'t send right now. Try again or use the portal.</string>
     <string name="abratel_reconfigure_open_portal">Open the portal</string>
     <string name="abratel_assistant_email_hint">Or open the set-up e-mail you received on this phone and tap “Configurar o ramal”.</string>
+    <string name="abratel_company_contact_label">Extension %s</string>
+    <string name="abratel_company_contact_label_with_company">Extension %1$s · %2$s</string>
 </resources>

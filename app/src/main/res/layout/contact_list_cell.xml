@@ -68,8 +68,26 @@
             android:textSize="14sp"
             android:layout_marginStart="10dp"
             android:textColor="?attr/color_main2_800"
+            app:layout_constraintVertical_chainStyle="packed"
             app:layout_constraintStart_toEndOf="@id/avatar"
             app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toTopOf="@id/abratel_company"/>
+
+        <!-- Abratel: company contacts (extensions that come from the portal) are marked with the extension and the company name -->
+        <androidx.appcompat.widget.AppCompatTextView
+            style="@style/default_text_style"
+            android:id="@+id/abratel_company"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:text="@{model.abratelCompanyLabel, default=`Extension 1001 · Company`}"
+            android:visibility="@{model.abratelCompanyLabel.length() == 0 ? View.GONE : View.VISIBLE}"
+            android:textSize="12sp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textColor="?attr/color_main2_500"
+            app:layout_constraintStart_toStartOf="@id/name"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/name"
             app:layout_constraintBottom_toBottomOf="parent"/>
 
     </androidx.constraintlayout.widget.ConstraintLayout>

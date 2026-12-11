@@ -25,6 +25,7 @@ import androidx.annotation.WorkerThread
 import androidx.lifecycle.MutableLiveData
 import org.linphone.LinphoneApplication.Companion.coreContext
 import org.linphone.R
+import org.linphone.abratel.AbratelCompanyContacts
 import org.linphone.contacts.AbstractAvatarModel
 import org.linphone.contacts.getNativeContactPictureUri
 import org.linphone.core.Address
@@ -52,7 +53,11 @@ class ContactAvatarModel
 
     val isStored = friend.inList()
 
-    val isReadOnly = friend.isReadOnly
+    // Abratel: company contacts come from the portal, they can't be edited nor deleted in the app
+    val isReadOnly = friend.isReadOnly || AbratelCompanyContacts.isCompanyFriend(friend)
+
+    // Abratel: "Extension 1001 · Company" under the name of a company contact, empty for the others
+    val abratelCompanyLabel = AbratelCompanyContacts.getLabel(friend)
 
     val isNative = !friend.nativeUri.isNullOrEmpty()
 

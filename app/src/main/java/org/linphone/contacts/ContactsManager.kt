@@ -40,6 +40,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.linphone.LinphoneApplication.Companion.coreContext
 import org.linphone.LinphoneApplication.Companion.corePreferences
+import org.linphone.abratel.AbratelCompanyContacts
 import org.linphone.core.Account
 import org.linphone.core.Address
 import org.linphone.core.ConferenceInfo
@@ -397,6 +398,24 @@ class ContactsManager
         notifyContactsListChanged()
     }
 
+    // Abratel: company contacts were added, renamed or removed; forget what was cached for these
+    // extensions (name shown in calls and history) and refresh the lists
+    @WorkerThread
+    fun abratelCompanyContactsChanged(extensions: Set<String>) {
+        for (map in arrayOf(knownContactsAvatarsMap, unknownContactsAvatarsMap)) {
+            val iterator = map.entries.iterator()
+            while (iterator.hasNext()) {
+                val entry = iterator.next()
+                val user = entry.key.substringAfter(':').substringBefore('@')
+                if (extensions.contains(user)) {
+                    entry.value.destroy()
+                    iterator.remove()
+                }
+            }
+        }
+        notifyContactsListChanged()
+    }
+
     @WorkerThread
     fun onNativeContactsLoaded() {
         nativeContactsLoaded = true
@@ -448,6 +467,12 @@ class ContactsManager
         }
 
         val username = address.username
+        // Abratel: company extensions also match by number alone (the PBX may present another domain or its IP address)
+        val companyContact = AbratelCompanyContacts.findByExtension(username)
+        if (companyContact != null) {
+            return companyContact
+        }
+
         val sipUri = LinphoneUtils.getAddressAsCleanStringUriOnly(address)
         // Start an async query in Magic Search in case LDAP or remote CardDAV is configured
         val remoteContactDirectories = coreContext.core.remoteContactDirectories

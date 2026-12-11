@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import org.linphone.LinphoneApplication.Companion.coreContext
 import org.linphone.LinphoneApplication.Companion.corePreferences
 import org.linphone.R
+import org.linphone.abratel.AbratelCompanyContacts
 import org.linphone.contacts.ContactsManager
 import org.linphone.contacts.getListOfSipAddressesAndPhoneNumbers
 import org.linphone.core.Address
@@ -320,7 +321,8 @@ class ContactViewModel
         // Do not show edit contact button for contacts not stored in a FriendList or
         // if they are in a temporary one (for example if they are from a remote directory such as LDAP or CardDAV)
         isStored.postValue(!coreContext.contactsManager.isContactTemporary(friend))
-        isReadOnly.postValue(friend.isReadOnly)
+        // Abratel: company contacts come from the portal, they can't be edited nor deleted in the app
+        isReadOnly.postValue(friend.isReadOnly || AbratelCompanyContacts.isCompanyFriend(friend))
         isNative.postValue(!friend.nativeUri.isNullOrEmpty())
 
         contact.value?.destroy()
