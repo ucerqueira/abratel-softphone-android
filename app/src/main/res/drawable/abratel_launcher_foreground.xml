@@ -1,29 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Abratel: launcher icon foreground, drawn from marca/phone-frente.svg (phone: handset + two sound waves) -->
+<!-- Abratel: launcher icon foreground, drawn from marca/phone-frente.svg (phone: handset + two sound waves; scale 0.85, see marca/phone.js) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="120"
     android:viewportHeight="120">
     <group
-        android:translateX="35.82"
-        android:translateY="39.54"
-        android:scaleX="1.86"
-        android:scaleY="1.86">
+        android:translateX="26.85"
+        android:translateY="31.95"
+        android:scaleX="2.55"
+        android:scaleY="2.55">
         <path
             android:pathData="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"
             android:fillColor="#FFFFFF" />
     </group>
     <path
-        android:pathData="M65.58 49.46a8.06 8.06 0 0 1 6.82 6.82"
+        android:pathData="M67.65 45.55a11.05 11.05 0 0 1 9.35 9.35"
         android:strokeColor="#FFFFFF"
-        android:strokeWidth="2.604"
+        android:strokeWidth="3.57"
         android:strokeLineCap="round"
         android:strokeAlpha="0.9" />
     <path
-        android:pathData="M65.58 42.64a14.88 14.88 0 0 1 13.64 13.64"
+        android:pathData="M67.65 36.2a20.4 20.4 0 0 1 18.7 18.7"
         android:strokeColor="#FFFFFF"
-        android:strokeWidth="2.604"
+        android:strokeWidth="3.57"
         android:strokeLineCap="round"
         android:strokeAlpha="0.495" />
 </vector>
