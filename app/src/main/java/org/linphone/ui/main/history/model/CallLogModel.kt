@@ -22,9 +22,11 @@ package org.linphone.ui.main.history.model
 import androidx.annotation.IntegerRes
 import androidx.annotation.UiThread
 import androidx.annotation.WorkerThread
+import java.util.Locale
 import org.linphone.LinphoneApplication.Companion.coreContext
 import org.linphone.LinphoneApplication.Companion.corePreferences
 import org.linphone.R
+import org.linphone.core.Call
 import org.linphone.core.CallLog
 import org.linphone.core.tools.Log
 import org.linphone.ui.main.contacts.model.ContactAvatarModel
@@ -71,7 +73,22 @@ class CallLogModel
             TimestampUtils.toString(timestamp, onlyDate = true, shortDate = true, hideYear = true)
         }
         val time = TimestampUtils.timeToString(timestamp)
-        dateTime = "$date | $time"
+        // Abratel: the history row also shows how long the call lasted ("2:14", "1:02:05"). Calls that were
+        // not answered (missed, declined, cancelled) keep only their status icon, never "0:00".
+        dateTime = if (callLog.status == Call.Status.Success) {
+            val total = callLog.duration
+            val h = total / 3600
+            val m = (total % 3600) / 60
+            val s = total % 60
+            val duration = if (h > 0) {
+                String.format(Locale.US, "%d:%02d:%02d", h, m, s)
+            } else {
+                String.format(Locale.US, "%d:%02d", m, s)
+            }
+            "$date | $time | " + AppUtils.getFormattedString(R.string.history_list_call_duration, duration)
+        } else {
+            "$date | $time"
+        }
 
         wasConference = callLog.wasConference()
         if (wasConference) {

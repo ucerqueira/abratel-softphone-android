@@ -25,18 +25,21 @@
         android:scaleY="3.81">
         <path
             android:pathData="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"
-            android:fillColor="#FFFFFF" />
+            android:fillColor="#FFFFFF"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="1"
+            android:strokeLineJoin="round" />
     </group>
     <path
         android:pathData="M71.43 38.41a16.51 16.51 0 0 1 13.97 13.97"
         android:strokeColor="#FFFFFF"
-        android:strokeWidth="5.334"
+        android:strokeWidth="6.35"
         android:strokeLineCap="round"
         android:strokeAlpha="0.9" />
     <path
         android:pathData="M71.43 24.44a30.48 30.48 0 0 1 27.94 27.94"
         android:strokeColor="#FFFFFF"
-        android:strokeWidth="5.334"
+        android:strokeWidth="6.35"
         android:strokeLineCap="round"
         android:strokeAlpha="0.495" />
 </vector>

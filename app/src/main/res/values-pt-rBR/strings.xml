@@ -858,6 +858,7 @@
     <string name="contacts_list_search_results_limit_reached_label">Limite de resultados de pesquisa atingido, refine sua pesquisa.</string>
     <string name="history_list_empty_missed_calls">Nenhuma chamada perdida…</string>
     <string name="history_list_filter_all_calls">Todas as chamadas</string>
+    <string name="history_list_call_duration">duração %s</string>
     <string name="history_list_filter_missed_calls">Perdida</string>
     <string name="manage_account_dialog_outbound_proxy_help_message">Se este campo estiver preenchido, o proxy de saída será ativado automaticamente. Deixe vazio para desabilitá-lo.</string>
     <string name="conversation_message_edited_label">Editado</string>
