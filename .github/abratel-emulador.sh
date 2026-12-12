@@ -420,7 +420,16 @@ if achados:
           textos_da_tela tela29-ui.xml
           adb shell input swipe 160 520 160 120 300; sleep 3
           foto tela29b-conta-manual-configuracoes-fim.png
-          textos_da_tela tela29b-ui.xml | head -30
+          textos_da_tela tela29b-ui.xml >/dev/null
+          # Configurações avançadas abertas: servidor (registrar), proxy de saída, trocar a senha...
+          if toca "Advanced settings"; then
+            adb shell input swipe 160 520 160 200 300; sleep 3
+            foto tela29c-conta-manual-avancadas.png
+            textos_da_tela tela29c-ui.xml
+            adb shell input swipe 160 520 160 120 300; sleep 3
+            foto tela29d-conta-manual-avancadas-fim.png
+            textos_da_tela tela29d-ui.xml >/dev/null
+          fi
           adb shell input keyevent KEYCODE_BACK; sleep 3
         else
           echo "::warning::a conta manual não oferece Configurações da conta"

@@ -72,7 +72,8 @@
             android:id="@+id/register_status"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
+            android:layout_marginBottom="3dp"
+            app:layout_goneMarginBottom="10dp"
             android:paddingStart="8dp"
             android:paddingEnd="8dp"
             android:paddingTop="4dp"
@@ -87,26 +88,26 @@
             app:layout_constraintStart_toStartOf="@id/name"
             app:layout_constraintEnd_toStartOf="@id/menu"
             app:layout_constraintTop_toBottomOf="@id/name"
-            app:layout_constraintBottom_toBottomOf="parent"/>
+            app:layout_constraintBottom_toTopOf="@id/abratel_manual"/>
 
-        <!-- Abratel: accounts added by hand show their user@server; the Abratel extension never does -->
+        <!-- Abratel: accounts added by hand show their user@server (a line of its own); the Abratel extension never does -->
         <androidx.appcompat.widget.AppCompatTextView
             style="@style/default_text_style_300"
             android:id="@+id/abratel_manual"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
             android:layout_marginEnd="5dp"
+            android:layout_marginBottom="8dp"
             android:text="@{model.abratelManualLabel, default=`user@sip.example.org`}"
             android:textSize="12sp"
             android:textColor="?attr/color_main2_600"
             android:maxLines="1"
             android:ellipsize="middle"
             android:visibility="@{model.abratelManualLabel.length() == 0 ? View.GONE : View.VISIBLE, default=gone}"
-            app:layout_constraintStart_toEndOf="@id/register_status"
+            app:layout_constraintStart_toStartOf="@id/name"
             app:layout_constraintEnd_toStartOf="@id/end_barrier"
-            app:layout_constraintTop_toTopOf="@id/register_status"
-            app:layout_constraintBottom_toBottomOf="@id/register_status"/>
+            app:layout_constraintTop_toBottomOf="@id/register_status"
+            app:layout_constraintBottom_toBottomOf="parent"/>
 
         <androidx.appcompat.widget.AppCompatTextView
             style="@style/default_text_style"
