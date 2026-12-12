@@ -323,8 +323,10 @@ for no in nos:
     i = re.search(r" resource-id=\"[^\"]*:id/([^\"]*)\"", no)
     c = caixa(no)
     if i and c and i.group(1) == alvo and c[3] > c[1] and c[2] > c[0]:
-        achados.append(((c[0] + c[2]) // 2, (c[1] + c[3]) // 2))
+        achados.append(((c[0] + c[2]) // 2, (c[1] + c[3]) // 2, (c[2] - c[0]) * (c[3] - c[1])))
 if achados:
+    # Mesmo id em mais de um elemento (ex.: drawer_menu é o botão e também a tela inteira): vale o menor
+    achados.sort(key=lambda p: p[2])
     if y_perto is not None: achados.sort(key=lambda p: abs(p[1] - y_perto))
     print(achados[0][0], achados[0][1])
 ' "$@")
