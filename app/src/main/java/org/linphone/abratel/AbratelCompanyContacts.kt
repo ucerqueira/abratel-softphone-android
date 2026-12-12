@@ -217,7 +217,8 @@ object AbratelCompanyContacts {
     // Makes the Core friend list match the directory: new extensions are added, renamed ones replaced, missing ones removed
     @WorkerThread
     private fun apply(core: Core) {
-        val identity = LinphoneUtils.getDefaultAccount()?.params?.identityAddress
+        // Only for the Abratel extension, never a manual account (even when that one is the default for calls)
+        val identity = AbratelManualAccounts.abratelAccount(core)?.params?.identityAddress
         val domain = identity?.domain.orEmpty()
         val ownExtension = ownExtension(identity?.username.orEmpty())
         val current = directory

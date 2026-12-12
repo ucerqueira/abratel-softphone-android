@@ -27,6 +27,7 @@ import java.util.Locale
 import org.linphone.LinphoneApplication.Companion.coreContext
 import org.linphone.LinphoneApplication.Companion.corePreferences
 import org.linphone.R
+import org.linphone.abratel.AbratelManualAccounts
 import org.linphone.core.Account
 import org.linphone.core.AccountDevice
 import org.linphone.core.AccountManagerServices
@@ -84,6 +85,9 @@ class AccountProfileViewModel
     val hideAccountSettings = MutableLiveData<Boolean>()
 
     val hideSipAddresses = MutableLiveData<Boolean>()
+
+    // Abratel: account added by hand in the app (not the Abratel extension)
+    val abratelManualAccount = MutableLiveData<Boolean>()
 
     val deviceId = MutableLiveData<String>()
 
@@ -166,6 +170,8 @@ class AccountProfileViewModel
 
     init {
         expandDetails.value = true
+        hideAccountSettings.value = true // Abratel: until the account is known (see findAccountMatchingIdentity)
+        abratelManualAccount.value = false
         expandDevices.value = false
         showDeviceId.value = false
         devicesFetchInProgress.value = true
@@ -177,7 +183,6 @@ class AccountProfileViewModel
         }
 
         coreContext.postOnCoreThread {
-            hideAccountSettings.postValue(corePreferences.hideAccountSettings)
             hideSipAddresses.postValue(corePreferences.hideSipAddresses)
             dialPlansLabelList.add("") // To allow removing selected dial plan
 
@@ -213,8 +218,18 @@ class AccountProfileViewModel
                 isCurrentlySelectedModeSecure.postValue(isEndToEndEncryptionMandatory())
                 registerEnabled.postValue(account.params.isRegisterEnabled)
 
-                // Abratel: display without server (this value is only shown and copied to clipboard)
-                sipAddress.postValue(LinphoneUtils.getDisplayableAddress(account.params.identityAddress))
+                // Abratel: display without server (this value is only shown and copied to clipboard).
+                // An account added by hand shows its whole address and has the account settings screen
+                // (server, transport, password); the Abratel extension never does.
+                val manual = AbratelManualAccounts.isManual(core, account)
+                abratelManualAccount.postValue(manual)
+                if (manual) {
+                    hideAccountSettings.postValue(false)
+                    sipAddress.postValue(account.params.identityAddress?.asStringUriOnly())
+                } else {
+                    hideAccountSettings.postValue(corePreferences.hideAccountSettings)
+                    sipAddress.postValue(LinphoneUtils.getDisplayableAddress(account.params.identityAddress))
+                }
                 displayName.postValue(account.params.identityAddress?.displayName)
                 showDeviceId.postValue(false)
 

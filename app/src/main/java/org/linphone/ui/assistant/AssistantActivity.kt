@@ -56,6 +56,9 @@ class AssistantActivity : GenericActivity() {
 
         // Abratel: assistant was started because no account exists, leave it as soon as one does
         const val NO_ACCOUNT_EXTRA = "AbratelNoAccount"
+
+        // Abratel: opened from the side menu to add an account typed by hand, show that form only
+        const val MANUAL_ACCOUNT_EXTRA = "AbratelManualAccount"
     }
 
     private var coreListenerAdded = false
@@ -76,7 +79,8 @@ class AssistantActivity : GenericActivity() {
         override fun handleOnBackPressed() {
             val navController = binding.assistantNavContainer.findNavController()
             if (navController.currentDestination?.id != R.id.landingFragment) {
-                navController.popBackStack()
+                // Abratel: the manual account form may be the only screen here, then back leaves the assistant
+                if (!navController.popBackStack()) finish()
             }
         }
     }
@@ -142,6 +146,15 @@ class AssistantActivity : GenericActivity() {
                 Log.w("$TAG Not all required permissions are granted, showing Permissions fragment")
                 val action = PermissionsFragmentDirections.actionGlobalPermissionsFragment()
                 binding.assistantNavContainer.findNavController().navigate(action)
+            } else if (intent.getBooleanExtra(MANUAL_ACCOUNT_EXTRA, false)) {
+                val navController = binding.assistantNavContainer.findNavController()
+                if (navController.currentDestination?.id == R.id.landingFragment) {
+                    Log.i("$TAG Abratel: going straight to the manual SIP account form")
+                    val options = androidx.navigation.NavOptions.Builder()
+                        .setPopUpTo(R.id.landingFragment, true)
+                        .build()
+                    navController.navigate(R.id.thirdPartySipAccountLoginFragment, null, options)
+                }
             } else if (intent.getBooleanExtra(SKIP_LANDING_EXTRA, false)) {
                 Log.w(
                     "$TAG We were asked to leave assistant if at least an account is already configured"

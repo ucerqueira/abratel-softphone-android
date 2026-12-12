@@ -57,6 +57,10 @@ class DrawerMenuViewModel
         MutableLiveData()
     }
 
+    val abratelStartManualAccountEvent: MutableLiveData<Event<Boolean>> by lazy {
+        MutableLiveData()
+    }
+
     val closeDrawerEvent: MutableLiveData<Event<Boolean>> by lazy {
         MutableLiveData()
     }
@@ -151,6 +155,12 @@ class DrawerMenuViewModel
     @UiThread
     fun addAccount() {
         startAssistantEvent.value = Event(true)
+    }
+
+    // Abratel: opens the form of an account typed by hand (any SIP server)
+    @UiThread
+    fun abratelAddManualAccount() {
+        abratelStartManualAccountEvent.value = Event(true)
     }
 
     @UiThread

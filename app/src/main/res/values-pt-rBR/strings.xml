@@ -983,4 +983,8 @@
     <string name="abratel_assistant_email_hint">Ou abra neste celular o e-mail de configuração que você recebeu e toque em “Configurar o ramal”.</string>
     <string name="abratel_company_contact_label">Ramal %s</string>
     <string name="abratel_company_contact_label_with_company">Ramal %1$s · %2$s</string>
+    <string name="abratel_drawer_add_manual_account">Adicionar conta manual</string>
+    <string name="abratel_manual_account_title">Adicionar conta manual</string>
+    <string name="abratel_manual_account_add">Adicionar conta</string>
+    <string name="abratel_manual_account_password_refused">Conta %s: o servidor recusou a senha. Troque a senha nas configurações da conta.</string>
 </resources>

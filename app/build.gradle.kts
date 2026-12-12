@@ -107,7 +107,7 @@ project.tasks.preBuild.dependsOn("linphoneSdkSource")
 // portal.abratel.com.br/app/softphone-versao.json must announce this same versionCode.
 val upstreamVersionCode = 602011 // 6.02.011
 val upstreamVersionName = "6.2.11"
-val abratelBuild = 61 // motor próprio da Abratel (G.729, enxuto) a partir do build 50
+val abratelBuild = 62 // motor próprio da Abratel (G.729, enxuto) a partir do build 50
 
 android {
     namespace = "org.linphone"
@@ -128,6 +128,21 @@ android {
             // Sem a propriedade, quem escolhe as ABIs é o splits abaixo (um APK por ABI)
             (project.findProperty("abratelAbis") as String?)?.split(",")?.let { abiFilters += it }
         }
+    }
+
+    // Abratel: -PabratelTeste=1 (só o APK de teste do emulador do CI) acrescenta o que existe apenas para o
+    // teste automático: HTTP puro para 10.0.2.2 (a máquina que roda o emulador), de onde vêm os contatos da
+    // empresa de mentira. Os APKs dos clientes são compilados sem a propriedade: nada disso entra neles
+    // (sem network security config, só HTTPS) e o BuildConfig.ABRATEL_TEST_HTTP deles é false.
+    val abratelTeste = project.findProperty("abratelTeste") != null
+    defaultConfig {
+        buildConfigField("boolean", "ABRATEL_TEST_HTTP", abratelTeste.toString())
+    }
+    if (abratelTeste) {
+        sourceSets.getByName("main").res.srcDir("src/abratelTeste/res")
+        sourceSets.getByName("release").manifest.srcFile("src/abratelTeste/AndroidManifest.xml")
+        sourceSets.getByName("debug").manifest.srcFile("src/abratelTeste/AndroidManifest.xml")
+        println("Abratel: TEST build (cleartext HTTP to 10.0.2.2 allowed), never publish this APK")
     }
 
     // Abratel: download menor, um APK por ABI (arm64-v8a é o principal, armeabi-v7a para aparelhos 32 bits antigos)

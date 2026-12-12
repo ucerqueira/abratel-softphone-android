@@ -66,6 +66,8 @@ enable_secure_mode=0
 assistant_hide_create_account=1
 # Abratel: first run only by QR code / link from the portal (no manual SIP form)
 assistant_hide_third_party_account=1
+# Abratel: accounts added by hand in the side menu ("Add manual account") start with UDP, the usual on other PBXs
+assistant_third_party_sip_account_transport=udp
 # Abratel: no chat nor meetings (not available on the PABX), no technical screens for the customer
 disable_chat_feature=1
 disable_meetings_feature=1

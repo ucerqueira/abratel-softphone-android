@@ -27,6 +27,7 @@ import java.util.Locale
 import org.linphone.LinphoneApplication.Companion.coreContext
 import org.linphone.LinphoneApplication.Companion.corePreferences
 import org.linphone.R
+import org.linphone.abratel.AbratelManualAccounts
 import org.linphone.core.Account
 import org.linphone.core.AuthInfo
 import org.linphone.core.Core
@@ -92,6 +93,9 @@ class ThirdPartySipAccountLoginViewModel
     private lateinit var newlyCreatedAuthInfo: AuthInfo
     private lateinit var newlyCreatedAccount: Account
 
+    // Abratel
+    private var abratelPreviousDefaultAccount: Account? = null
+
     private val coreListener = object : CoreListenerStub() {
         @WorkerThread
         override fun onAccountRegistrationStateChanged(
@@ -107,8 +111,11 @@ class ThirdPartySipAccountLoginViewModel
                     registrationInProgress.postValue(false)
                     core.removeListener(this)
 
-                    // Set new account as default
-                    core.defaultAccount = newlyCreatedAccount
+                    // Abratel: the account already used for calls stays the default one (the user chooses
+                    // in the side menu); the new one only becomes the default when there is no other
+                    if (core.defaultAccount == null) {
+                        core.defaultAccount = newlyCreatedAccount
+                    }
                     accountLoggedInEvent.postValue(Event(true))
                 } else if (state == RegistrationState.Failed) {
                     registrationInProgress.postValue(false)
@@ -128,8 +135,13 @@ class ThirdPartySipAccountLoginViewModel
                     accountLoginErrorEvent.postValue(Event(error))
 
                     Log.e("$TAG Account failed to REGISTER [$message], removing it")
+                    val previousDefaultAccount = abratelPreviousDefaultAccount
                     core.removeAuthInfo(newlyCreatedAuthInfo)
                     core.removeAccount(newlyCreatedAccount)
+                    // Abratel: the account that was the default one before this attempt stays the default
+                    if (previousDefaultAccount != null && core.accountList.contains(previousDefaultAccount)) {
+                        coreContext.postOnCoreThread { core.defaultAccount = previousDefaultAccount }
+                    }
                 }
             }
         }
@@ -171,7 +183,9 @@ class ThirdPartySipAccountLoginViewModel
     @UiThread
     fun login() {
         coreContext.postOnCoreThread { core ->
-            core.loadConfigFromXml(corePreferences.thirdPartyDefaultValuesPath)
+            // Abratel: the upstream default values file isn't loaded: it changes settings of the whole app
+            // (media encryption, STUN at linphone.org) that would also apply to the Abratel extension.
+            // What this account needs is set below, in its own parameters.
 
             // Remove sip: or sips: in front of domain, just in case...
             val domainValue = domain.value.orEmpty().trim()
@@ -297,6 +311,14 @@ class ThirdPartySipAccountLoginViewModel
                     accountParams.internationalPrefixIsoCountryCode = isoCountryCode
                 }
             }
+
+            // Abratel: manual accounts are plain SIP, they never use our push notification gateway
+            accountParams.pushNotificationAllowed = false
+            accountParams.remotePushNotificationAllowed = false
+            accountParams.isRegisterEnabled = true
+            // Marked as manual before being added: only these show and let edit their details
+            AbratelManualAccounts.mark(core, identityAddress)
+            abratelPreviousDefaultAccount = core.defaultAccount
 
             newlyCreatedAccount = core.createAccount(accountParams)
 

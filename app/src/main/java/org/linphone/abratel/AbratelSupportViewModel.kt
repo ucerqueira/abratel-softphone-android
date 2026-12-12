@@ -72,7 +72,7 @@ class AbratelSupportViewModel : ViewModel() {
         val context = coreContext.context
         coreContext.postOnCoreThread { core ->
             val key = getSupportKey(core)
-            val account = core.defaultAccount
+            val account = AbratelManualAccounts.abratelAccount(core) // never a manual account
             val info = JSONObject()
             info.put("ramal", account?.params?.identityAddress?.username.orEmpty())
             info.put("app", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")

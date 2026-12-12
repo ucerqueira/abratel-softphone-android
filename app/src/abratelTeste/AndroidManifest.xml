@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Abratel: merged ONLY into the test APK of the CI emulator (-PabratelTeste=1, see app/build.gradle.kts) -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application android:networkSecurityConfig="@xml/abratel_teste_network_security_config" />
+
+</manifest>

@@ -109,6 +109,16 @@ class DrawerMenuFragment : GenericMainFragment() {
             }
         }
 
+        // Abratel: "Add manual account" goes straight to the SIP account form
+        viewModel.abratelStartManualAccountEvent.observe(viewLifecycleOwner) {
+            it.consume {
+                val intent = Intent(requireActivity(), AssistantActivity::class.java)
+                intent.putExtra(AssistantActivity.MANUAL_ACCOUNT_EXTRA, true)
+                startActivity(intent)
+                (requireActivity() as MainActivity).closeDrawerMenu()
+            }
+        }
+
         viewModel.closeDrawerEvent.observe(viewLifecycleOwner) {
             it.consume {
                 (requireActivity() as MainActivity).closeDrawerMenu()

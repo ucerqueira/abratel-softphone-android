@@ -162,7 +162,10 @@ class ThirdPartySipAccountLoginFragment : GenericFragment() {
     }
 
     private fun goBack() {
-        findNavController().popBackStack()
+        // Abratel: opened from the side menu ("Add manual account") this form is the only screen of the assistant
+        if (!findNavController().popBackStack()) {
+            requireActivity().finish()
+        }
     }
 
     private fun showOutboundProxyInfoDialog() {

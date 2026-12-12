@@ -1113,4 +1113,8 @@
     <string name="abratel_assistant_email_hint">Or open the set-up e-mail you received on this phone and tap “Configurar o ramal”.</string>
     <string name="abratel_company_contact_label">Extension %s</string>
     <string name="abratel_company_contact_label_with_company">Extension %1$s · %2$s</string>
+    <string name="abratel_drawer_add_manual_account">Add manual account</string>
+    <string name="abratel_manual_account_title">Add manual account</string>
+    <string name="abratel_manual_account_add">Add account</string>
+    <string name="abratel_manual_account_password_refused">Account %s: the server refused the password. Change it in the account settings.</string>
 </resources>

@@ -26,6 +26,7 @@ import androidx.annotation.WorkerThread
 import androidx.lifecycle.MutableLiveData
 import org.linphone.LinphoneApplication.Companion.coreContext
 import org.linphone.R
+import org.linphone.abratel.AbratelManualAccounts
 import org.linphone.contacts.AbstractAvatarModel
 import org.linphone.core.Account
 import org.linphone.core.AccountListenerStub
@@ -62,6 +63,10 @@ class AccountModel
     val registrationStateSummary = MutableLiveData<String>()
 
     val isDefault = MutableLiveData<Boolean>()
+
+    // Abratel: "user@server" of an account added by hand, shown in the accounts list; always empty for the
+    // Abratel extension (its server and user are never shown)
+    val abratelManualLabel = MutableLiveData<String>()
 
     val notificationsCount = MutableLiveData<Int>()
 
@@ -286,6 +291,14 @@ class AccountModel
         }
 
         isDefault.postValue(coreContext.core.defaultAccount == account)
+        val identityAddress = account.params.identityAddress
+        abratelManualLabel.postValue(
+            if (identityAddress != null && AbratelManualAccounts.isManual(coreContext.core, account)) {
+                "${identityAddress.username.orEmpty()}@${identityAddress.domain.orEmpty()}"
+            } else {
+                ""
+            }
+        )
         computeNotificationsCount()
 
         updateRegistrationState()

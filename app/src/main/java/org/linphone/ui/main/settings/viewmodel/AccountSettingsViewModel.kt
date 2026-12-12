@@ -137,7 +137,9 @@ class AccountSettingsViewModel
                 account = found
 
                 val params = account.params
-                val pushAvailableForDomain = params.identityAddress?.domain in corePreferences.pushNotificationCompatibleDomains
+                // Abratel: accounts added by hand never use our push notification gateway (no switch for them)
+                val pushAvailableForDomain = params.identityAddress?.domain in corePreferences.pushNotificationCompatibleDomains &&
+                    !org.linphone.abratel.AbratelManualAccounts.isManual(core, account)
                 isDomainInPushNotificationCompatibleList.postValue(pushAvailableForDomain)
                 if (pushAvailableForDomain) {
                     pushNotificationsAvailable.postValue(core.isPushNotificationAvailable)
@@ -214,7 +216,8 @@ class AccountSettingsViewModel
             if (::account.isInitialized) {
                 val newParams = account.params.clone()
 
-                newParams.pushNotificationAllowed = core.isPushNotificationAvailable && pushNotificationsEnabled.value == true
+                newParams.pushNotificationAllowed = core.isPushNotificationAvailable && pushNotificationsEnabled.value == true &&
+                    !org.linphone.abratel.AbratelManualAccounts.isManual(core, account) // Abratel
 
                 newParams.instantMessagingEncryptionMandatory = imEncryptionMandatory.value == true
 

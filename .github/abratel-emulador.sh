@@ -288,6 +288,226 @@ JSON
       fi
       toca "Dial"
     fi
+    # ---------------------------------------------------------------------------------------------------------
+    # Contas manuais (build 62): conta SIP digitada à mão no menu lateral, registrada num registrar de mentira
+    # do próprio runner (UDP, Digest; .github/abratel-sip-teste.py), junto com a conta "da Abratel" (a fictícia
+    # do link). Só informa (avisos), não reprova o teste; o que reprova é o app cair ou a senha aparecer no log.
+    echo "== contas manuais"
+    SIP_SENHA="SenhaTeste62xyz"
+    rm -f sip-teste.log
+    python3 .github/abratel-sip-teste.py 5062 2000 "$SIP_SENHA" sip-teste.log >/dev/null 2>&1 &
+    SIP_SERVIDOR=$!
+    # Os contatos da empresa voltam a ter servidor (têm que continuar valendo só para a conta da Abratel)
+    python3 -m http.server 8765 --bind 0.0.0.0 --directory "$RUNNER_TEMP/abratel-conta" >/dev/null 2>&1 &
+    SERVIDOR=$!
+    sleep 2
+    # Toca no elemento pelo id (sem o pacote). $2 (opcional) = texto de um elemento: escolhe o id na mesma altura dele
+    toca_id() {
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml toque-ui.xml >/dev/null 2>&1 || return 1
+      XY=$(python3 -c '
+import re, sys
+alvo = sys.argv[1]; perto = sys.argv[2] if len(sys.argv) > 2 else ""
+nos = re.findall(r"<node [^>]*>", open("toque-ui.xml", encoding="utf-8").read())
+def caixa(no):
+    b = re.search(r" bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", no)
+    return list(map(int, b.groups())) if b else None
+y_perto = None
+if perto:
+    for no in nos:
+        t = re.search(r" text=\"([^\"]*)\"", no)
+        if t and t.group(1) == perto and caixa(no):
+            c = caixa(no); y_perto = (c[1] + c[3]) // 2; break
+    if y_perto is None: sys.exit(0)
+achados = []
+for no in nos:
+    i = re.search(r" resource-id=\"[^\"]*:id/([^\"]*)\"", no)
+    c = caixa(no)
+    if i and c and i.group(1) == alvo and c[3] > c[1] and c[2] > c[0]:
+        achados.append(((c[0] + c[2]) // 2, (c[1] + c[3]) // 2))
+if achados:
+    if y_perto is not None: achados.sort(key=lambda p: abs(p[1] - y_perto))
+    print(achados[0][0], achados[0][1])
+' "$@")
+      rm -f toque-ui.xml
+      [ -n "$XY" ] || { echo "::warning::elemento de id [$1] não encontrado na tela"; return 1; }
+      adb shell input tap $XY
+      sleep 3
+    }
+    fecha_teclado() {
+      if adb shell dumpsys input_method 2>/dev/null | grep -q "mInputShown=true"; then adb shell input keyevent KEYCODE_BACK; sleep 2; fi
+    }
+    # Preenche um campo do formulário: rola a tela para cima até achar o campo, toca, digita e fecha o teclado
+    campo() {
+      local i
+      for i in 1 2 3; do
+        toca_id "$1" 2>/dev/null >/dev/null && break
+        adb shell input swipe 160 420 160 250 300; sleep 2
+        [ "$i" = 3 ] && { echo "::warning::campo [$1] não encontrado"; return 1; }
+      done
+      adb shell input text "$2"; sleep 1
+      fecha_teclado
+    }
+    abre_menu_lateral() { toca_id drawer_menu; }
+    no_app() { adb shell dumpsys activity activities | grep -E "ResumedActivity" | grep -q "$1"; }
+
+    abre_menu_lateral && foto tela22-menu-lateral.png
+    echo "== textos no menu lateral (só a conta da Abratel)"
+    textos_da_tela tela22-ui.xml
+    if toca "Add manual account"; then
+      sleep 3
+      fecha_teclado
+      foto tela23-conta-manual-formulario.png
+      echo "== textos no formulário da conta manual"
+      textos_da_tela tela23-ui.xml
+      campo username 2000
+      campo password "$SIP_SENHA"
+      campo domain "10.0.2.2:5062"
+      campo display_name "Manual"
+      foto tela24-conta-manual-preenchida.png
+      textos_da_tela tela24-ui.xml >/dev/null
+      grep -q "$SIP_SENHA" tela24-ui.xml 2>/dev/null && echo "::warning::a senha aparece em claro na tela do formulário"
+      adb shell input swipe 160 500 160 150 300; sleep 2
+      foto tela24b-conta-manual-preenchida-fim.png
+      for i in 1 2 3; do
+        toca_id login >/dev/null 2>&1 && break
+        adb shell input swipe 160 500 160 250 300; sleep 2
+      done
+      MANUAL_OK=""
+      for i in $(seq 1 20); do
+        sleep 2
+        if grep -q "200 OK" sip-teste.log 2>/dev/null && no_app "MainActivity"; then MANUAL_OK=sim; break; fi
+      done
+      echo "== registrar de teste (o que o app mandou)"
+      cat sip-teste.log 2>/dev/null | head -20
+      foto tela25-depois-de-adicionar.png
+      if [ "$MANUAL_OK" = sim ]; then
+        echo "CONTA MANUAL: adicionada pelo formulário e REGISTRADA no registrar de teste (senha conferida por Digest)"
+      else
+        echo "::warning::a conta manual não registrou no registrar de teste (ou o formulário não fechou)"
+        textos_da_tela tela25-ui.xml
+        no_app "MainActivity" || { adb shell input keyevent KEYCODE_BACK; sleep 3; }
+      fi
+      grep -q "parametros de push no Contact: SIM" sip-teste.log 2>/dev/null && echo "::warning::a conta manual mandou parâmetros de push no REGISTER"
+      grep -q "parametros de push no Contact: nao" sip-teste.log 2>/dev/null && echo "CONTA MANUAL: REGISTER sem parâmetros de push (SIP puro)"
+
+      # Lista de contas: as duas; a da Abratel sem nenhum detalhe, a manual com usuário@servidor
+      abre_menu_lateral && foto tela26-menu-duas-contas.png
+      echo "== textos no menu lateral com as duas contas"
+      textos_da_tela tela26-ui.xml
+      grep -q 'text="Teste"' tela26-ui.xml 2>/dev/null && grep -q 'text="Manual"' tela26-ui.xml 2>/dev/null \
+        && echo "CONTAS: as duas aparecem no menu lateral" || echo "::warning::o menu lateral não mostra as duas contas"
+      grep -q 'teste\.invalid' tela26-ui.xml 2>/dev/null && echo "::warning::o servidor da conta da Abratel aparece no menu lateral"
+      grep -q 'text="2000@10.0.2.2"' tela26-ui.xml 2>/dev/null || echo "::warning::a conta manual não mostra usuário@servidor no menu lateral"
+      # Troca rápida: tocar na conta manual faz dela a conta das chamadas (o menu fecha sozinho)
+      toca "Manual"; sleep 2
+      abre_menu_lateral && foto tela27-conta-manual-padrao.png
+      textos_da_tela tela27-ui.xml >/dev/null
+      echo "contas marcadas como selecionadas (padrão) no menu: $(grep -o '<node [^>]*resource-id="[^"]*:id/background"[^>]*>' tela27-ui.xml 2>/dev/null | grep -c 'selected="true"')"
+      # Detalhes da conta manual: endereço inteiro, configurações da conta (servidor, transporte, senha) e Sair
+      if toca_id menu "Manual"; then
+        foto tela28-conta-manual-detalhes.png
+        echo "== textos nos detalhes da conta manual"
+        textos_da_tela tela28-ui.xml
+        grep -q 'sip:2000@10.0.2.2' tela28-ui.xml 2>/dev/null && echo "CONTA MANUAL: os detalhes mostram o endereço inteiro (sip:2000@10.0.2.2)" || echo "::warning::os detalhes da conta manual não mostram o endereço inteiro"
+        adb shell input swipe 160 520 160 120 300; sleep 3
+        foto tela28b-conta-manual-acoes.png
+        textos_da_tela tela28b-ui.xml >/dev/null
+        if toca "Account settings"; then
+          foto tela29-conta-manual-configuracoes.png
+          echo "== textos nas configurações da conta manual"
+          textos_da_tela tela29-ui.xml
+          adb shell input swipe 160 520 160 120 300; sleep 3
+          foto tela29b-conta-manual-configuracoes-fim.png
+          textos_da_tela tela29b-ui.xml | head -30
+          adb shell input keyevent KEYCODE_BACK; sleep 3
+        else
+          echo "::warning::a conta manual não oferece Configurações da conta"
+        fi
+        adb shell input keyevent KEYCODE_BACK; sleep 3
+      fi
+      # Detalhes da conta da Abratel: como sempre, sem servidor, sem usuário técnico, sem configurações
+      abre_menu_lateral
+      if toca_id menu "Teste"; then
+        foto tela30-conta-abratel-sem-detalhes.png
+        echo "== textos nos detalhes da conta da Abratel"
+        textos_da_tela tela30-ui.xml
+        adb shell input swipe 160 520 160 120 300; sleep 3
+        foto tela30b-conta-abratel-acoes.png
+        textos_da_tela tela30b-ui.xml >/dev/null
+        if grep -q 'teste\.invalid\|text="Account settings"\|sip:1000' tela30-ui.xml tela30b-ui.xml 2>/dev/null; then
+          echo "::warning::a conta da Abratel mostra servidor, endereço inteiro ou Configurações da conta"
+        else
+          echo "CONTA DA ABRATEL: detalhes continuam escondidos (sem servidor, sem endereço inteiro, sem Configurações da conta)"
+        fi
+        adb shell input keyevent KEYCODE_BACK; sleep 3
+      fi
+      # Contatos da empresa com a conta manual como padrão: continuam lá, com o servidor da conta da Abratel
+      no_app "MainActivity" || { adb shell input keyevent KEYCODE_BACK; sleep 3; }
+      adb shell am force-stop $PKG
+      adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+      sleep 15
+      toca "Contacts" && foto tela31-contatos-com-conta-manual.png
+      textos_da_tela tela31-ui.xml >/dev/null
+      if grep -q 'text="Diego Alves"' tela31-ui.xml 2>/dev/null && grep -q 'Empresa Teste' tela31-ui.xml 2>/dev/null; then
+        echo "CONTATOS DA EMPRESA: continuam na aba Contatos com a conta manual como padrão"
+      else
+        echo "::warning::os contatos da empresa sumiram com a conta manual como padrão"
+      fi
+      toca "Dial"
+      # Volta a conta da Abratel para padrão
+      abre_menu_lateral && toca "Teste"; sleep 2
+      abre_menu_lateral && foto tela32-conta-abratel-padrao-de-novo.png
+      adb shell input keyevent KEYCODE_BACK; sleep 2
+      # Em português (idioma do app só neste trecho): menu lateral e formulário
+      if adb shell cmd locale set-app-locales $PKG --locales pt-BR >/dev/null 2>&1; then
+        sleep 2
+        adb shell am force-stop $PKG
+        adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+        sleep 15
+        abre_menu_lateral && foto tela33-menu-lateral-pt.png
+        echo "== textos no menu lateral em português"
+        textos_da_tela tela33-ui.xml
+        if toca_id abratel_add_manual_account; then
+          sleep 2; fecha_teclado
+          foto tela34-conta-manual-formulario-pt.png
+          echo "== textos no formulário em português"
+          textos_da_tela tela34-ui.xml
+          no_app "AssistantActivity" && { adb shell input keyevent KEYCODE_BACK; sleep 3; }
+        fi
+        adb shell cmd locale set-app-locales $PKG --locales en-US >/dev/null 2>&1
+        sleep 2
+        adb shell am force-stop $PKG
+        adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+        sleep 15
+      fi
+      # Remover a conta manual (Sair, com confirmação): sobra só a da Abratel
+      abre_menu_lateral
+      if toca_id menu "Manual"; then
+        adb shell input swipe 160 520 160 120 300; sleep 3
+        if toca_id action_delete; then
+          foto tela35-remover-conta-manual.png
+          textos_da_tela tela35-ui.xml >/dev/null
+          toca_id confirm; sleep 4
+          no_app "MainActivity" || { adb shell input keyevent KEYCODE_BACK; sleep 3; }
+          abre_menu_lateral && foto tela36-menu-depois-de-remover.png
+          textos_da_tela tela36-ui.xml >/dev/null
+          if grep -q 'text="Teste"' tela36-ui.xml 2>/dev/null && ! grep -q 'text="Manual"' tela36-ui.xml 2>/dev/null; then
+            echo "CONTA MANUAL: removida pelo usuário, a conta da Abratel continua"
+          else
+            echo "::warning::a remoção da conta manual não deu o resultado esperado"
+          fi
+          adb shell input keyevent KEYCODE_BACK; sleep 2
+        fi
+      fi
+    else
+      echo "::warning::o menu lateral não tem o botão Add manual account"
+    fi
+    kill $SIP_SERVIDOR 2>/dev/null || true
+    kill $SERVIDOR 2>/dev/null || true; SERVIDOR=""
+    no_app "MainActivity" || { adb shell am force-stop $PKG; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 12; }
+    # A senha da conta manual não pode aparecer em nenhum log do aparelho
+    adb logcat -d > logcat-contas-manuais.txt
+    if grep -q "$SIP_SENHA" logcat-contas-manuais.txt; then echo "::error::a senha da conta manual apareceu no logcat"; SENHA_NO_LOG=1; else echo "CONTA MANUAL: a senha não aparece no logcat"; fi
     echo "== contatos da empresa no log do app"
     adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "company contacts.*" | tail -8
   else
@@ -365,4 +585,5 @@ adb shell dumpsys activity activities | grep -E "ResumedActivity" | head -3
 if grep -q "FATAL EXCEPTION" logcat*.txt; then echo "::error::o app caiu"; exit 1; fi
 adb shell dumpsys activity activities | grep -E "ResumedActivity" | grep -q $PKG || { echo "::error::o app não está na tela"; exit 1; }
 [ "$PROV_FALHOU" = 0 ] || exit 1
+[ "${SENHA_NO_LOG:-0}" = 0 ] || exit 1
 exit 0

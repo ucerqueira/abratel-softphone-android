@@ -63,8 +63,9 @@ jobs:
           ls sdk; cat sdk/maven_repository/org/linphone/linphone-sdk-android/maven-metadata.xml
           echo "ABRATEL_SDK_DIR=$PWD/sdk" >> "$GITHUB_ENV"
       - name: APK de teste (x86_64, emulador)
+        # -PabratelTeste=1: só este APK aceita HTTP puro para 10.0.2.2 (contatos da empresa de mentira do teste)
         run: |
-          ( set -o pipefail; ./gradlew assembleRelease -PabratelAbis=x86_64 "-PLinphoneSdkBuildDir=$ABRATEL_SDK_DIR" --no-daemon --stacktrace | tee gradle-x86_64.log )
+          ( set -o pipefail; ./gradlew assembleRelease -PabratelAbis=x86_64 -PabratelTeste=1 "-PLinphoneSdkBuildDir=$ABRATEL_SDK_DIR" --no-daemon --stacktrace | tee gradle-x86_64.log )
           grep -q "Using locally built SDK from maven repository" gradle-x86_64.log || { echo "::error::o gradle não usou o SDK da Abratel"; exit 1; }
           grep "Linphone SDK used is" gradle-x86_64.log | sort -u; rm -f gradle-x86_64.log
           cp app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/abratel-softphone-teste-x86_64.apk"
@@ -92,6 +93,27 @@ jobs:
             echo "$apk ($abi): MSBCG729Enc em libmediastreamer2.so = $n linha(s)"
             [ "$n" -gt 0 ] || { echo "::error::$apk sem G.729 (não é o SDK da Abratel)"; exit 1; }
           done
+          # Os APKs dos clientes são só HTTPS: sem network security config, sem usesCleartextTraffic e sem o
+          # endereço do emulador no código. O APK de teste (x86_64) é o único que leva a exceção para 10.0.2.2.
+          AAPT2="$ANDROID_HOME/build-tools/37.0.0/aapt2"
+          for apk in abratel-softphone.apk abratel-softphone-armv7.apk abratel-softphone-teste-x86_64.apk; do
+            "$AAPT2" dump xmltree --file AndroidManifest.xml "$apk" > manifesto.txt
+            "$AAPT2" dump resources "$apk" > recursos.txt
+            m=$(grep -c -i "networkSecurityConfig\|usesCleartextTraffic" manifesto.txt || true)
+            r=$(grep -c -i "network_security_config" recursos.txt || true)
+            z=$(unzip -l "$apk" | grep -c -i "network_security_config" || true)
+            d=0; for dex in $(unzip -Z1 "$apk" | grep '^classes[0-9]*\.dex$'); do
+              n=$(unzip -p "$apk" "$dex" | grep -a -c "http://10\.0\.2\.2" || true); d=$(( d + n ))
+            done
+            echo "HTTP puro em $apk: manifesto (networkSecurityConfig/usesCleartextTraffic) = $m, recurso network_security_config = $r, arquivo no zip = $z, 'http://10.0.2.2' nos dex = $d"
+            grep -i "versionName\|versionCode" manifesto.txt | head -2
+            if [ "$apk" = abratel-softphone-teste-x86_64.apk ]; then
+              [ "$m" -ge 1 ] && [ "$r" -ge 1 ] || { echo "::error::o APK de teste ficou sem a exceção de HTTP para o emulador"; exit 1; }
+            else
+              [ "$m" = 0 ] && [ "$r" = 0 ] && [ "$z" = 0 ] && [ "$d" = 0 ] || { echo "::error::$apk (clientes) leva exceção de HTTP puro"; exit 1; }
+            fi
+          done
+          rm -f manifesto.txt recursos.txt
           sha256sum abratel-softphone*.apk; ls -la abratel-softphone*.apk
           git checkout keystore.properties; rm -f app/abratel-softphone.jks
       - uses: actions/upload-artifact@v4
@@ -143,5 +165,6 @@ jobs:
           name: emulador
           path: |
             logcat*.txt
+            sip-teste.log
             tela*.png
             tela*.xml

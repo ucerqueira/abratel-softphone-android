@@ -49,6 +49,7 @@ import org.linphone.BuildConfig
 import org.linphone.LinphoneApplication.Companion.coreContext
 import org.linphone.LinphoneApplication.Companion.corePreferences
 import org.linphone.abratel.AbratelCompanyContacts
+import org.linphone.abratel.AbratelManualAccounts
 import org.linphone.compatibility.Compatibility
 import org.linphone.contacts.ContactsManager
 import org.linphone.core.tools.Log
@@ -555,6 +556,25 @@ class CoreContext
                         return
                     }
 
+                    // Abratel: a manual account (typed by hand) had its password refused: the "set up the
+                    // extension again" notice is only for the Abratel extension, here the password is changed
+                    // by the user in the account settings
+                    if (AbratelManualAccounts.isManual(core, accountFound)) {
+                        Log.w("$TAG Abratel: password refused for manual account [${authInfo.username}@${authInfo.domain}]")
+                        showFormattedRedToastEvent.postValue(
+                            Event(
+                                Pair(
+                                    AppUtils.getFormattedString(
+                                        org.linphone.R.string.abratel_manual_account_password_refused,
+                                        "${authInfo.username}@${authInfo.domain}"
+                                    ),
+                                    org.linphone.R.drawable.warning_circle
+                                )
+                            )
+                        )
+                        return
+                    }
+
                     // Abratel: display without server (identity is only shown in the password dialog)
                     val identity = if (corePreferences.abratelHideServerInfo) {
                         authInfo.username.orEmpty()
@@ -602,6 +622,12 @@ class CoreContext
         @WorkerThread
         override fun onAccountRemoved(core: Core, account: Account) {
             Log.i("$TAG Account [${account.params.identityAddress?.asStringUriOnly()}] removed, clearing auth request dialog if needed")
+            // Abratel: forget the "manual account" mark of an account removed by the user (not when the
+            // Core is only stopping or restarting, the account is still in the configuration then)
+            if (core.globalState == GlobalState.On) {
+                AbratelManualAccounts.unmark(core, account.params.identityAddress)
+                AbratelCompanyContacts.refreshOnCoreThread(core, AbratelCompanyContacts.MAX_AGE_BACKGROUND_MS)
+            }
             if (account.findAuthInfo() == digestAuthInfoPendingPasswordUpdate) {
                 Log.i("$TAG Removed account matches auth info pending password update, removing dialog")
                 clearAuthenticationRequestDialogEvent.postValue(Event(true))
@@ -1350,6 +1376,17 @@ class CoreContext
     private fun abratelEnablePushNotifications() {
         for (account in core.accountList) {
             val params = account.params
+            // Manual accounts (any SIP server, typed by hand) never get our push parameters, whatever their domain
+            if (AbratelManualAccounts.isManual(core, account)) {
+                if (params.pushNotificationAllowed || params.remotePushNotificationAllowed) {
+                    val clone = params.clone()
+                    clone.pushNotificationAllowed = false
+                    clone.remotePushNotificationAllowed = false
+                    Log.i("$TAG Abratel: push notifications disabled for manual account [${params.identityAddress?.asStringUriOnly()}]")
+                    account.params = clone
+                }
+                continue
+            }
             val pushAvailableForDomain = params.identityAddress?.domain in corePreferences.pushNotificationCompatibleDomains
             if (pushAvailableForDomain && !params.pushNotificationAllowed) {
                 val clone = params.clone()

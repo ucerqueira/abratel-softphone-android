@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Abratel: ONLY in the test APK of the CI emulator (-PabratelTeste=1, see app/build.gradle.kts), never in the
+     APKs that go to customers, which have no network security configuration at all (Android default: HTTPS only).
+     10.0.2.2 is the address the Android emulator gives to the machine running it: the automated test
+     (.github/abratel-emulador.sh) serves a fake company contacts list from there. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>

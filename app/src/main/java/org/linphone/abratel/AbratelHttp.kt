@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.annotation.WorkerThread
 import java.net.HttpURLConnection
 import java.net.URL
+import org.linphone.BuildConfig
 
 // Abratel: minimal HTTPS JSON client for the portal (update notice, support ticket and company contacts), no extra library.
 // Blocking: never call it from the main thread nor from the Core thread.
@@ -12,10 +13,12 @@ object AbratelHttp {
 
     class Response(val code: Int, val body: String)
 
-    // Only for the automated test in the Android emulator, where 10.0.2.2 is the machine running it (the
-    // build server): plain HTTP is accepted for that single address (see xml/network_security_config.xml)
-    // and never on a real phone.
+    // Only in the test APK of the CI emulator (-PabratelTeste=1, see app/build.gradle.kts), where 10.0.2.2 is
+    // the machine running the emulator: plain HTTP is accepted for that single address. In the APKs that go to
+    // customers BuildConfig.ABRATEL_TEST_HTTP is false (this code is removed by the compiler) and there is no
+    // network security configuration: HTTPS only.
     private fun isEmulatorTestUrl(url: String): Boolean {
+        if (!BuildConfig.ABRATEL_TEST_HTTP) return false
         return url.startsWith("http://10.0.2.2:") && (Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish")
     }
 
