@@ -67,6 +67,17 @@ class AbratelDialerFragment : AbstractMainFragment() {
             InputType.TYPE_CLASS_PHONE
         }
         number.showSoftInputOnFocus = letters
+        // With the system keyboard open the keypad rows are hidden (the number and the matches keep the space);
+        // what was typed with the keypad is cleared when switching to letters
+        if (letters) number.setText("")
+        val column = binding.numpad.abratelDialerKeyboard.parent?.parent as? View
+        val rows = column?.parent as? ViewGroup
+        if (rows != null) {
+            for (i in 0 until rows.childCount) {
+                val child = rows.getChildAt(i)
+                if (child != column) child.visibility = if (letters) View.GONE else View.VISIBLE
+            }
+        }
         number.setSelection(number.text?.length ?: 0)
         binding.numpad.abratelDialerKeyboard.setImageResource(if (letters) R.drawable.phone else R.drawable.keyboard)
         binding.numpad.abratelDialerKeyboard.contentDescription = getString(
