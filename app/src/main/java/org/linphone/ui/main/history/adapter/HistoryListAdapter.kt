@@ -193,8 +193,8 @@ class HistoryListAdapter :
                     if (bindingAdapterPosition % 2 == 1) R.drawable.abratel_history_cell_alt_background else R.drawable.primary_cell_background
                 )
                 val color = when (callLogModel.iconResId) {
-                    R.drawable.outgoing_call -> R.color.abratel_call_outgoing
-                    R.drawable.incoming_call -> R.color.abratel_call_incoming
+                    R.drawable.outgoing_call, R.drawable.outgoing_call_rejected -> R.color.abratel_call_outgoing
+                    R.drawable.incoming_call, R.drawable.incoming_call_rejected -> R.color.abratel_call_incoming
                     R.drawable.incoming_call_missed, R.drawable.outgoing_call_missed -> R.color.abratel_call_missed
                     else -> 0
                 }
