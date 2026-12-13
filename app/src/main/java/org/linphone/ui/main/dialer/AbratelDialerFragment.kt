@@ -13,6 +13,7 @@ import android.os.Bundle
 import android.text.InputType
 import android.view.inputmethod.InputMethodManager
 import android.widget.PopupMenu
+import androidx.activity.OnBackPressedCallback
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -40,6 +41,13 @@ class AbratelDialerFragment : AbstractMainFragment() {
     // Abratel: letters typed with the system keyboard (contact search by name)
     private var abratelLettersMode = false
 
+    // Abratel: in letters mode "back" returns to the keypad instead of leaving the app
+    private val abratelLettersBackCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            abratelSetLettersMode(false)
+        }
+    }
+
     override fun onDefaultAccountChanged() { }
 
     override fun onPause() {
@@ -50,6 +58,7 @@ class AbratelDialerFragment : AbstractMainFragment() {
 
     private fun abratelSetLettersMode(letters: Boolean) {
         abratelLettersMode = letters
+        abratelLettersBackCallback.isEnabled = letters
         val number = binding.numpad.dialedNumber
         val inputMethodManager = requireContext().getSystemService(InputMethodManager::class.java)
         number.inputType = if (letters) {
@@ -111,6 +120,7 @@ class AbratelDialerFragment : AbstractMainFragment() {
 
         // Abratel: keyboard button = type letters (search contacts by name); again = back to the keypad only
         val keyboardButton = binding.numpad.abratelDialerKeyboard
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, abratelLettersBackCallback)
         keyboardButton.setOnClickListener {
             abratelSetLettersMode(!abratelLettersMode)
         }

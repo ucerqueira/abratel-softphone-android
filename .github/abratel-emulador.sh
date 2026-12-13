@@ -548,16 +548,17 @@ if achados:
     textos_da_tela tela41-ui.xml >/dev/null
     grep -q 'Bruno Lima' tela41-ui.xml 2>/dev/null && echo "DISCAR: o ramal 1002 mostra o nome do contato" || echo "::warning::o Discar não mostrou o contato do ramal 1002"
     if toca "Type letters (search contacts)"; then
+      # Sem tecla Voltar aqui: o teclado do sistema fica aberto nas fotos e volta ao numérico pelo próprio botão
       adb shell input text "diego"; sleep 3
-      fecha_teclado
       foto tela42-discar-letras.png
       textos_da_tela tela42-ui.xml >/dev/null
       grep -q 'Diego Alves' tela42-ui.xml 2>/dev/null && echo "DISCAR: letras (diego) encontraram Diego Alves" || echo "::warning::a busca por letras não encontrou Diego Alves"
       adb shell input text "zzz"; sleep 3
-      fecha_teclado
       foto tela43-discar-nenhum.png
       textos_da_tela tela43-ui.xml >/dev/null
       grep -q 'No contact found' tela43-ui.xml 2>/dev/null && echo "DISCAR: sem resultado mostra 'No contact found'" || echo "::warning::sem resultado o Discar não avisou"
+      toca "Back to the keypad" || true
+      no_app "MainActivity" && echo "DISCAR: voltou ao teclado numérico sem sair do app" || echo "::warning::o app saiu da tela no modo letras"
     fi
     # Mais duas chamadas (não completam) para o Histórico ter linhas alternadas
     for ramal in 1004 1005; do
