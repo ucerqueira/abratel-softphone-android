@@ -497,7 +497,7 @@ class ContactsManager
             )
         }
 
-        val found = if (!username.isNullOrEmpty() && (username.startsWith("+") || username.isDigitsOnly())) {
+        val foundByNumber = if (!username.isNullOrEmpty() && (username.startsWith("+") || username.isDigitsOnly())) {
             Log.i("$TAG Looking for friend using phone number [$username]")
             val foundUsingPhoneNumber = coreContext.core.findFriendByPhoneNumber(username)
             if (foundUsingPhoneNumber != null) {
@@ -509,7 +509,7 @@ class ContactsManager
         }
         // Abratel: extension of a local contact saved with another domain, or phone number written another way
         // (formatting, trunk 0, carrier code, country code 55)
-        return found ?: AbratelNumberMatch.find(coreContext.core, username)
+        return foundByNumber ?: AbratelNumberMatch.find(coreContext.core, username)
     }
 
     @WorkerThread
