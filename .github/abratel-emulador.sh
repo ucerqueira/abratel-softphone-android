@@ -33,10 +33,12 @@ adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 30
 foto tela1.png
 # Concede as permissões e reabre para ver a tela de primeira execução (QR code) sem a tela de permissões
-for p in RECORD_AUDIO CAMERA READ_CONTACTS POST_NOTIFICATIONS READ_PHONE_STATE READ_PHONE_NUMBERS BLUETOOTH_CONNECT; do
+for p in RECORD_AUDIO CAMERA READ_CONTACTS POST_NOTIFICATIONS READ_PHONE_STATE READ_PHONE_NUMBERS CALL_PHONE ANSWER_PHONE_CALLS BLUETOOTH_CONNECT; do
   adb shell pm grant $PKG android.permission.$p 2>/dev/null || true
 done
 adb shell appops set $PKG USE_FULL_SCREEN_INTENT allow 2>/dev/null || true
+# Sem restrição de bateria desde já (com tudo concedido o diálogo de permissões obrigatórias não aparece)
+adb shell dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1 || true
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 25
@@ -147,6 +149,9 @@ if [ -z "$PROV_URL" ]; then
   </section>
   <section name="ui">
     <entry name="abratel_contacts_url" overwrite="true">http://10.0.2.2:8765/contatos-teste.json</entry>
+  </section>
+  <section name="abratel">
+    <entry name="suporte_chave" overwrite="true">0000000000000000000000000000000000000000000000000000000000000000</entry>
   </section>
 </config>
 XML
@@ -521,6 +526,130 @@ if achados:
     if grep -q "$SIP_SENHA" logcat-contas-manuais.txt; then echo "::error::a senha da conta manual apareceu no logcat"; SENHA_NO_LOG=1; else echo "CONTA MANUAL: a senha não aparece no logcat"; fi
     echo "== contatos da empresa no log do app"
     adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "company contacts.*" | tail -8
+
+    # ---------------------------------------------------------------------------------------------------------
+    # Build 63: busca de contatos no Discar (T9 e letras), menu lateral (Reconectar ramal, Suporte, Gravações),
+    # formulário de suporte (NUNCA enviado: iria ao portal de produção), configurações de chamada, Histórico com
+    # cores, menu dos Contatos (exportar/importar .vcf), aviso de contatos da empresa indisponíveis e o diálogo de
+    # permissões obrigatórias. Só fotos e avisos; o que reprova é o app cair.
+    echo "== build 63"
+    reabre() { adb shell am force-stop $PKG; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 12; }
+    reabre
+    toca "Dial"
+    for d in 2 6 2; do toca "$d" >/dev/null; done
+    foto tela40-discar-t9.png
+    echo "== Discar: 262 (T9 de Ana)"
+    textos_da_tela tela40-ui.xml
+    grep -q 'Ana Souza' tela40-ui.xml 2>/dev/null && echo "DISCAR: T9 262 encontrou Ana Souza" || echo "::warning::o T9 do Discar não encontrou Ana Souza"
+    reabre
+    toca "Dial"
+    for d in 1 0 0 2; do toca "$d" >/dev/null; done
+    foto tela41-discar-ramal.png
+    textos_da_tela tela41-ui.xml >/dev/null
+    grep -q 'Bruno Lima' tela41-ui.xml 2>/dev/null && echo "DISCAR: o ramal 1002 mostra o nome do contato" || echo "::warning::o Discar não mostrou o contato do ramal 1002"
+    if toca "Type letters (search contacts)"; then
+      adb shell input text "diego"; sleep 3
+      fecha_teclado
+      foto tela42-discar-letras.png
+      textos_da_tela tela42-ui.xml >/dev/null
+      grep -q 'Diego Alves' tela42-ui.xml 2>/dev/null && echo "DISCAR: letras (diego) encontraram Diego Alves" || echo "::warning::a busca por letras não encontrou Diego Alves"
+      adb shell input text "zzz"; sleep 3
+      fecha_teclado
+      foto tela43-discar-nenhum.png
+      textos_da_tela tela43-ui.xml >/dev/null
+      grep -q 'No contact found' tela43-ui.xml 2>/dev/null && echo "DISCAR: sem resultado mostra 'No contact found'" || echo "::warning::sem resultado o Discar não avisou"
+    fi
+    # Mais duas chamadas (não completam) para o Histórico ter linhas alternadas
+    for ramal in 1004 1005; do
+      reabre
+      toca "Dial"
+      for d in $(echo $ramal | grep -o .); do toca "$d" >/dev/null; done
+      if toca "Starts a call"; then
+        sleep 12
+        adb shell dumpsys activity activities | grep -E "ResumedActivity" | grep -q "CallActivity" && { adb shell input keyevent KEYCODE_ENDCALL; sleep 4; }
+      fi
+    done
+    no_app "MainActivity" || reabre
+    toca "History" && foto tela44-historico-cores.png
+    textos_da_tela tela44-ui.xml >/dev/null
+    toca "Dial"
+    # Menu lateral: Reconectar ramal no alto, Gravações e Suporte (sem Ajuda)
+    abre_menu_lateral && foto tela45-menu-lateral-63.png
+    echo "== menu lateral (build 63)"
+    textos_da_tela tela45-ui.xml
+    grep -q 'text="Help"' tela45-ui.xml 2>/dev/null && echo "::warning::o menu lateral ainda tem Help"
+    grep -q 'text="Reconnect extension"' tela45-ui.xml 2>/dev/null && grep -q 'text="Support"' tela45-ui.xml 2>/dev/null && grep -q 'text="Recordings"' tela45-ui.xml 2>/dev/null \
+      && echo "MENU: Reconnect extension, Recordings e Support presentes" || echo "::warning::faltou item no menu lateral"
+    if toca "Reconnect extension"; then
+      sleep 1; foto tela46-reconectar.png
+      textos_da_tela tela46-ui.xml >/dev/null
+    fi
+    sleep 4
+    abre_menu_lateral
+    if toca "Support"; then
+      sleep 3; fecha_teclado
+      foto tela47-suporte.png
+      echo "== formulário de suporte (não é enviado)"
+      textos_da_tela tela47-ui.xml
+      adb shell input swipe 160 520 160 200 300; sleep 2
+      foto tela47b-suporte-fim.png
+      textos_da_tela tela47b-ui.xml >/dev/null
+      grep -q 'Problema no aplicativo' tela47-ui.xml 2>/dev/null && echo "SUPORTE: formulário com o assunto preenchido" || echo "::warning::o formulário de suporte não apareceu como esperado"
+      toca "Cancel" || adb shell input keyevent KEYCODE_BACK
+      sleep 2
+    fi
+    # Configurações > Chamadas (gravação automática com a pasta, som das teclas, chamada em espera)
+    abre_menu_lateral
+    if toca "Settings"; then
+      sleep 2
+      foto tela48-configuracoes.png
+      textos_da_tela tela48-ui.xml >/dev/null
+      adb shell input swipe 160 520 160 150 300; sleep 2
+      foto tela48b-configuracoes-chamadas.png
+      echo "== configurações de chamada"
+      textos_da_tela tela48b-ui.xml
+      adb shell input swipe 160 520 160 150 300; sleep 2
+      foto tela48c-configuracoes-chamadas-fim.png
+      textos_da_tela tela48c-ui.xml >/dev/null
+      grep -h -q 'Record all calls automatically' tela48*-ui.xml 2>/dev/null && echo "CONFIGURAÇÕES: Record all calls automatically" || echo "::warning::opção de gravação automática não encontrada"
+      grep -h -q 'Key sound' tela48*-ui.xml 2>/dev/null && grep -h -q 'Accept call waiting' tela48*-ui.xml 2>/dev/null && echo "CONFIGURAÇÕES: Key sound e Accept call waiting" || echo "::warning::opções novas de chamada não encontradas"
+      adb shell input keyevent KEYCODE_BACK; sleep 2
+    fi
+    # Contatos: menu (exportar / importar .vcf)
+    no_app "MainActivity" || reabre
+    toca "Contacts"
+    if toca "More options"; then
+      foto tela49-contatos-menu.png
+      textos_da_tela tela49-ui.xml >/dev/null
+      grep -q 'Export contacts (.vcf)' tela49-ui.xml 2>/dev/null && echo "CONTATOS: menu com Export / Import contacts (.vcf)" || echo "::warning::o menu dos Contatos não tem exportar/importar"
+      adb shell input keyevent KEYCODE_BACK; sleep 2
+    fi
+    # Contatos da empresa: o servidor responde 404 (chave não aceita) -> aviso com o botão da nova ativação
+    mv "$RUNNER_TEMP/abratel-conta/contatos-teste.json" "$RUNNER_TEMP/abratel-conta/contatos-teste.json.off"
+    python3 -m http.server 8765 --bind 0.0.0.0 --directory "$RUNNER_TEMP/abratel-conta" >/dev/null 2>&1 &
+    SERVIDOR404=$!
+    sleep 2
+    reabre
+    toca "Contacts"; sleep 6
+    foto tela50-contatos-empresa-404.png
+    textos_da_tela tela50-ui.xml >/dev/null
+    grep -q 'Company contacts list' tela50-ui.xml 2>/dev/null && echo "CONTATOS DA EMPRESA: 404 mostra o aviso com Generate new activation" || echo "::warning::o aviso de contatos da empresa não apareceu no 404"
+    kill $SERVIDOR404 2>/dev/null || true
+    toca "Dial"
+    # Permissões obrigatórias: sem o microfone o diálogo aparece listando o que falta
+    adb shell pm revoke $PKG android.permission.RECORD_AUDIO 2>/dev/null || true
+    sleep 2
+    reabre
+    foto tela51-permissoes.png
+    echo "== diálogo de permissões (sem microfone)"
+    textos_da_tela tela51-ui.xml
+    grep -q 'Permissions required' tela51-ui.xml 2>/dev/null && echo "PERMISSÕES: diálogo apareceu sem o microfone" || echo "::warning::o diálogo de permissões não apareceu"
+    toca "Not now" || true
+    adb shell pm grant $PKG android.permission.RECORD_AUDIO 2>/dev/null || true
+    sleep 2
+    reabre
+    textos_da_tela tela52-ui.xml >/dev/null
+    grep -q 'Permissions required' tela52-ui.xml 2>/dev/null && echo "::warning::o diálogo de permissões continuou com tudo concedido" || echo "PERMISSÕES: com tudo concedido o diálogo não aparece"
   else
     echo "::warning::a tela inicial não mostrou a aba Discar (conta fictícia não aplicada?)"
   fi

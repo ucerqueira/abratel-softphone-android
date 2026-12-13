@@ -129,6 +129,11 @@ class CoreContext
         MutableLiveData()
     }
 
+    // Abratel: green toast with a text built at runtime (e.g. "Ramal 928 conectado")
+    val abratelShowFormattedGreenToastEvent: MutableLiveData<Event<Pair<String, Int>>> by lazy {
+        MutableLiveData()
+    }
+
     val provisioningAppliedEvent: MutableLiveData<Event<Boolean>> by lazy {
         MutableLiveData()
     }
@@ -361,6 +366,13 @@ class CoreContext
             )
             when (currentState) {
                 Call.State.IncomingReceived -> {
+                    // Abratel: "Aceitar chamada em espera" switched off: a second call while already in a call
+                    // is declined as busy (the caller hears busy / the PBX follows its busy rule)
+                    if (!corePreferences.abratelAcceptCallWaiting && core.calls.any { it.callLog.callId != call.callLog.callId }) {
+                        Log.w("$TAG Abratel: call waiting is disabled, declining incoming call as busy")
+                        call.decline(org.linphone.core.Reason.Busy)
+                        return
+                    }
                     if (corePreferences.autoAnswerEnabled) {
                         val autoAnswerDelay = corePreferences.autoAnswerDelay
                         if (autoAnswerDelay == 0) {

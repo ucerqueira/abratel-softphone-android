@@ -110,7 +110,7 @@ class HelpFragment : GenericMainFragment() {
                         AbratelSupportDialogFragment().show(childFragmentManager, AbratelSupportDialogFragment.TAG)
                     }
                 } else {
-                    openUrlInBrowser(AbratelSupportViewModel.PORTAL_TICKETS_URL)
+                    openUrlInBrowser(org.linphone.abratel.AbratelPortal.TICKETS_URL)
                 }
             }
         }

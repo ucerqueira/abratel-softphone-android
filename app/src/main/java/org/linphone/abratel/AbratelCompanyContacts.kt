@@ -5,6 +5,7 @@ import android.os.SystemClock
 import androidx.annotation.AnyThread
 import androidx.annotation.WorkerThread
 import androidx.core.content.edit
+import androidx.lifecycle.MutableLiveData
 import java.io.File
 import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineScope
@@ -56,6 +57,13 @@ object AbratelCompanyContacts {
     private const val MAX_CONTACTS = 5000
     private const val MAX_NAME_LENGTH = 120
     private val EXTENSION_REGEX = Regex("^[A-Za-z0-9*+._-]{1,32}$")
+
+    // What the Contacts tab tells the user: OK (list shown, or still loading), NOT_CONFIGURED (the activation of
+    // this phone is older than the company contacts and brings no list address) or NOT_FOUND (the portal no
+    // longer accepts the key of this phone). In both last cases a new activation fixes it.
+    enum class Status { OK, NOT_CONFIGURED, NOT_FOUND }
+
+    val status = MutableLiveData(Status.OK)
 
     private data class Contact(val name: String, val extension: String)
 
@@ -119,6 +127,8 @@ object AbratelCompanyContacts {
         try {
             val url = core.config.getString("ui", "abratel_contacts_url", "").orEmpty().trim()
             if (url.isEmpty()) {
+                // Only for the Abratel extension: a phone with manual accounts only has no company list to miss
+                setStatus(if (AbratelManualAccounts.abratelAccount(core) != null) Status.NOT_CONFIGURED else Status.OK)
                 // Activation without company contacts (or account removed)
                 if (urlHash.isNotEmpty() || directory != null || cacheFile().exists()) {
                     urlHash = ""
@@ -141,6 +151,9 @@ object AbratelCompanyContacts {
             }
             // Also here because the account may have arrived after the list
             apply(core)
+            val notFound = coreContext.context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_NOT_FOUND_URL, "") == hash
+            setStatus(if (notFound && directory == null) Status.NOT_FOUND else Status.OK)
 
             if (fetching) return
             val now = SystemClock.elapsedRealtime()
@@ -190,6 +203,7 @@ object AbratelCompanyContacts {
                 directory = null
                 cacheFile().delete()
                 apply(core)
+                setStatus(Status.NOT_FOUND)
             } else if (fetched == null) {
                 android.util.Log.i(LOGCAT_TAG, "company contacts: update failed [$code], keeping the last list")
             } else {
@@ -208,9 +222,18 @@ object AbratelCompanyContacts {
                     writeCache(hash, fetched)
                 }
                 apply(core)
+                setStatus(Status.OK)
             }
         } catch (e: Exception) {
             Log.e("$TAG Unexpected error [${e.javaClass.simpleName}]")
+        }
+    }
+
+    @AnyThread
+    private fun setStatus(value: Status) {
+        if (status.value != value) {
+            android.util.Log.i(LOGCAT_TAG, "company contacts: status [$value]")
+            status.postValue(value)
         }
     }
 

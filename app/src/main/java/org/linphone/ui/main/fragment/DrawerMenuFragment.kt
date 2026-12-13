@@ -36,6 +36,8 @@ import org.linphone.LinphoneApplication.Companion.coreContext
 import org.linphone.R
 import org.linphone.core.tools.Log
 import org.linphone.databinding.DrawerMenuBinding
+import org.linphone.abratel.AbratelReconnect
+import org.linphone.abratel.AbratelSupportDialogFragment
 import org.linphone.ui.assistant.AssistantActivity
 import org.linphone.ui.main.MainActivity
 import org.linphone.ui.main.settings.fragment.AccountProfileFragmentDirections
@@ -88,6 +90,18 @@ class DrawerMenuFragment : GenericMainFragment() {
             val navController = (requireActivity() as MainActivity).findNavController()
             navController.navigate(R.id.action_global_helpFragment)
             (requireActivity() as MainActivity).closeDrawerMenu()
+        }
+
+        // Abratel: unregister and register again (result in a toast)
+        binding.setAbratelReconnectClickListener {
+            AbratelReconnect.reconnect()
+            (requireActivity() as MainActivity).closeDrawerMenu()
+        }
+
+        // Abratel: support ticket form (replaces the Help item)
+        binding.setAbratelSupportClickListener {
+            (requireActivity() as MainActivity).closeDrawerMenu()
+            AbratelSupportDialogFragment.show(requireActivity().supportFragmentManager)
         }
 
         binding.setQuitClickedListener {

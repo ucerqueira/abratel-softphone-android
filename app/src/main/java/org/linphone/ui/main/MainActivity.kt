@@ -27,8 +27,11 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Parcelable
+import android.os.PowerManager
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.ViewTreeObserver
 import android.view.WindowManager
@@ -44,6 +47,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.databinding.DataBindingUtil
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
@@ -60,18 +64,17 @@ import kotlinx.coroutines.withContext
 import org.linphone.LinphoneApplication.Companion.coreContext
 import org.linphone.LinphoneApplication.Companion.corePreferences
 import org.linphone.R
+import org.linphone.abratel.AbratelPortal
 import org.linphone.compatibility.Compatibility
 import org.linphone.core.tools.Log
 import org.linphone.databinding.MainActivityBinding
 import org.linphone.ui.GenericActivity
 import org.linphone.ui.assistant.AssistantActivity
 import org.linphone.ui.main.chat.fragment.ConversationsListFragmentDirections
-import org.linphone.utils.PasswordDialogModel
 import org.linphone.ui.main.viewmodel.MainViewModel
 import org.linphone.ui.main.viewmodel.SharedMainViewModel
 import org.linphone.ui.welcome.WelcomeActivity
 import org.linphone.utils.AppUtils
-import org.linphone.utils.DialogUtils
 import org.linphone.utils.Event
 import org.linphone.utils.FileUtils
 import org.linphone.utils.LinphoneUtils
@@ -362,6 +365,12 @@ class MainActivity : GenericActivity() {
             }
         }
 
+        coreContext.abratelShowFormattedGreenToastEvent.observe(this) {
+            it.consume { pair ->
+                showGreenToast(pair.first, pair.second)
+            }
+        }
+
         coreContext.showFormattedRedToastEvent.observe(this) {
             it.consume { pair ->
                 val message = pair.first
@@ -450,6 +459,11 @@ class MainActivity : GenericActivity() {
         currentlyDisplayedAuthDialog?.dismiss()
         currentlyDisplayedAuthDialog = null
 
+        // Abratel: asked again in onResume
+        binding.root.removeCallbacks(abratelPermissionsRecheck)
+        abratelPermissionsDialog?.dismiss()
+        abratelPermissionsDialog = null
+
         val defaultFragmentId = when (sharedViewModel.currentlyDisplayedFragment.value) {
             R.id.contactsListFragment -> {
                 CONTACTS_FRAGMENT_ID
@@ -482,58 +496,202 @@ class MainActivity : GenericActivity() {
         viewModel.updateMissingPermissionAlert()
         viewModel.updateAccountsAndNetworkReachability()
 
-        abratelAskBatteryExemption()
+        abratelCheckRequiredPermissions()
 
         // Abratel: our own "new version available" notice (at most once a day, never during a call)
         org.linphone.abratel.AbratelUpdateChecker.checkOnStart(this)
     }
 
-    // Abratel: without push notifications the app must stay alive to ring with the screen locked,
-    // so ask (at most twice) to be exempted from battery optimization once an extension is configured
-    private var abratelBatteryDialogShown = false
+    // Abratel: permissions without which calls are lost (no ring, no audio, no ring with the screen locked).
+    // Checked at every resume: while anything is missing, a dialog lists exactly what is missing and asks for
+    // it (or opens the right system settings page when Android won't ask again). "Not now" only hides it for
+    // a short while, it comes back until everything is granted. Only once an account exists (the assistant
+    // has its own permissions screen).
+    private enum class AbratelRequirement {
+        MICROPHONE, NOTIFICATIONS, CONTACTS, PHONE, FULL_SCREEN, BATTERY
+    }
 
-    private fun abratelAskBatteryExemption() {
-        if (abratelBatteryDialogShown) return
-        val powerManager = getSystemService(POWER_SERVICE) as? android.os.PowerManager ?: return
-        if (powerManager.isIgnoringBatteryOptimizations(packageName)) return
-        val prefs = getSharedPreferences("abratel", MODE_PRIVATE)
-        val asked = prefs.getInt("battery_asked", 0)
-        if (asked >= 2) return
+    private var abratelPermissionsDialog: androidx.appcompat.app.AlertDialog? = null
 
+    private var abratelPermissionsRequestedAt = 0L
+
+    private val abratelPermissionsRecheck = Runnable { abratelCheckRequiredPermissions() }
+
+    private val abratelPermissionsLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        val denied = results.filterValues { !it }.keys
+        Log.i("$TAG Abratel: required permissions answered, [${denied.size}] still denied")
+        // Answered at once without any dialog: Android won't ask anymore, the app settings page is the only way
+        if (denied.isNotEmpty() && SystemClock.elapsedRealtime() - abratelPermissionsRequestedAt < 600 &&
+            denied.none { ActivityCompat.shouldShowRequestPermissionRationale(this, it) }
+        ) {
+            Log.w("$TAG Abratel: permission request automatically denied, opening app settings")
+            goToAndroidPermissionSettings()
+        }
+    }
+
+    private val abratelDeclaredPhonePermissions: List<String> by lazy {
+        val phone = listOf(
+            Manifest.permission.READ_PHONE_STATE,
+            Manifest.permission.READ_PHONE_NUMBERS,
+            Manifest.permission.CALL_PHONE,
+            Manifest.permission.ANSWER_PHONE_CALLS
+        )
+        try {
+            @Suppress("DEPRECATION")
+            val declared = packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+                .requestedPermissions.orEmpty().toSet()
+            phone.filter { declared.contains(it) }
+        } catch (e: Exception) {
+            Log.e("$TAG Abratel: can't read declared permissions: $e")
+            emptyList()
+        }
+    }
+
+    private fun abratelIsDenied(permission: String): Boolean {
+        return checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun abratelMissingRequirements(): List<AbratelRequirement> {
+        val missing = arrayListOf<AbratelRequirement>()
+        if (abratelIsDenied(Manifest.permission.RECORD_AUDIO)) missing.add(AbratelRequirement.MICROPHONE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            abratelIsDenied(Manifest.permission.POST_NOTIFICATIONS)
+        ) {
+            missing.add(AbratelRequirement.NOTIFICATIONS)
+        }
+        if (abratelIsDenied(Manifest.permission.READ_CONTACTS)) missing.add(AbratelRequirement.CONTACTS)
+        if (abratelDeclaredPhonePermissions.any { abratelIsDenied(it) }) missing.add(AbratelRequirement.PHONE)
+        if (!Compatibility.hasFullScreenIntentPermission(this)) missing.add(AbratelRequirement.FULL_SCREEN)
+        val powerManager = getSystemService(POWER_SERVICE) as? PowerManager
+        if (powerManager != null && !powerManager.isIgnoringBatteryOptimizations(packageName)) {
+            missing.add(AbratelRequirement.BATTERY)
+        }
+        return missing
+    }
+
+    private fun abratelCheckRequiredPermissions() {
+        binding.root.removeCallbacks(abratelPermissionsRecheck)
         coreContext.postOnCoreThread { core ->
-            if (core.accountList.isEmpty()) return@postOnCoreThread
+            val hasAccount = core.accountList.isNotEmpty()
             coreContext.postOnMainThread {
-                if (isFinishing || isDestroyed || abratelBatteryDialogShown) return@postOnMainThread
-                abratelBatteryDialogShown = true
-                prefs.edit { putInt("battery_asked", asked + 1) }
-                val xiaomi = android.os.Build.MANUFACTURER.equals("xiaomi", ignoreCase = true)
-                val message = getString(R.string.abratel_battery_message) +
-                    if (xiaomi) "\n\n" + getString(R.string.abratel_battery_xiaomi) else ""
-                com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.abratel_battery_title)
-                    .setMessage(message)
-                    .setNegativeButton(R.string.abratel_battery_later, null)
-                    .setPositiveButton(R.string.abratel_battery_allow) { _, _ ->
-                        try {
-                            @SuppressLint("BatteryLife")
-                            val intent = Intent(
-                                android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                                Uri.parse("package:$packageName")
-                            )
-                            startActivity(intent)
-                        } catch (e: Exception) {
-                            Log.e("$TAG Abratel: can't open battery optimization request: $e")
-                            try {
-                                startActivity(
-                                    Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                                )
-                            } catch (e2: Exception) {
-                                Log.e("$TAG Abratel: can't open battery optimization settings: $e2")
-                            }
-                        }
-                    }
-                    .show()
+                if (isFinishing || isDestroyed) return@postOnMainThread
+                if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@postOnMainThread
+                val missing = if (hasAccount) abratelMissingRequirements() else emptyList()
+                if (missing.isEmpty()) {
+                    abratelPermissionsDialog?.dismiss()
+                    abratelPermissionsDialog = null
+                    return@postOnMainThread
+                }
+                Log.w("$TAG Abratel: required permissions missing $missing")
+                abratelShowPermissionsDialog(missing)
             }
+        }
+    }
+
+    private fun abratelShowPermissionsDialog(missing: List<AbratelRequirement>) {
+        val message = StringBuilder(getString(R.string.abratel_permissions_message))
+        for (requirement in missing) {
+            val label = when (requirement) {
+                AbratelRequirement.MICROPHONE -> R.string.abratel_permission_microphone
+                AbratelRequirement.NOTIFICATIONS -> R.string.abratel_permission_notifications
+                AbratelRequirement.CONTACTS -> R.string.abratel_permission_contacts
+                AbratelRequirement.PHONE -> R.string.abratel_permission_phone
+                AbratelRequirement.FULL_SCREEN -> R.string.abratel_permission_full_screen
+                AbratelRequirement.BATTERY -> R.string.abratel_permission_battery
+            }
+            message.append("\n\n• ").append(getString(label))
+        }
+        message.append("\n\n").append(getString(R.string.abratel_permissions_settings_hint))
+        if (missing.contains(AbratelRequirement.BATTERY) &&
+            Build.MANUFACTURER.equals("xiaomi", ignoreCase = true)
+        ) {
+            message.append("\n\n").append(getString(R.string.abratel_battery_xiaomi))
+        }
+
+        val existing = abratelPermissionsDialog
+        if (existing != null && existing.isShowing) {
+            existing.setMessage(message.toString())
+            return
+        }
+        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.abratel_permissions_title)
+            .setMessage(message.toString())
+            .setCancelable(false)
+            .setPositiveButton(R.string.abratel_permissions_allow) { _, _ ->
+                abratelPermissionsDialog = null
+                // One at a time, in the order of the list; the others are asked for when coming back
+                abratelRequestRequirement(missing.first())
+            }
+            .setNegativeButton(R.string.abratel_permissions_later) { _, _ ->
+                abratelPermissionsDialog = null
+                binding.root.postDelayed(abratelPermissionsRecheck, 30_000L)
+            }
+            .create()
+        dialog.setCanceledOnTouchOutside(false)
+        abratelPermissionsDialog = dialog
+        try {
+            dialog.show()
+        } catch (e: WindowManager.BadTokenException) {
+            Log.e("$TAG Abratel: can't show required permissions dialog: $e")
+            abratelPermissionsDialog = null
+        }
+    }
+
+    private fun abratelRequestRequirement(requirement: AbratelRequirement) {
+        when (requirement) {
+            AbratelRequirement.MICROPHONE -> abratelRequestRuntime(arrayOf(Manifest.permission.RECORD_AUDIO))
+            AbratelRequirement.NOTIFICATIONS -> abratelRequestRuntime(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
+            AbratelRequirement.CONTACTS -> abratelRequestRuntime(arrayOf(Manifest.permission.READ_CONTACTS))
+            AbratelRequirement.PHONE -> abratelRequestRuntime(
+                abratelDeclaredPhonePermissions.filter { abratelIsDenied(it) }.toTypedArray()
+            )
+            AbratelRequirement.FULL_SCREEN -> {
+                if (!Compatibility.requestFullScreenIntentPermission(this)) goToAndroidPermissionSettings()
+            }
+            AbratelRequirement.BATTERY -> {
+                try {
+                    @SuppressLint("BatteryLife")
+                    val intent = Intent(
+                        android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        Uri.parse("package:$packageName")
+                    )
+                    startActivity(intent)
+                } catch (e: Exception) {
+                    Log.e("$TAG Abratel: can't open battery optimization request: $e")
+                    try {
+                        startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                    } catch (e2: Exception) {
+                        Log.e("$TAG Abratel: can't open battery optimization settings: $e2")
+                        goToAndroidPermissionSettings()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun abratelRequestRuntime(permissions: Array<String>) {
+        if (permissions.isEmpty()) return
+        val prefs = getSharedPreferences("abratel", MODE_PRIVATE)
+        val canAsk = permissions.any {
+            !prefs.getBoolean("perm_asked_$it", false) || ActivityCompat.shouldShowRequestPermissionRationale(this, it)
+        }
+        if (!canAsk) {
+            // Denied for good: Android won't show its dialog anymore
+            Log.w("$TAG Abratel: permission ${permissions.toList()} can't be requested anymore, opening app settings")
+            goToAndroidPermissionSettings()
+            return
+        }
+        prefs.edit {
+            for (permission in permissions) putBoolean("perm_asked_$permission", true)
+        }
+        abratelPermissionsRequestedAt = SystemClock.elapsedRealtime()
+        try {
+            abratelPermissionsLauncher.launch(permissions)
+        } catch (e: Exception) {
+            Log.e("$TAG Abratel: can't request permissions: $e")
+            goToAndroidPermissionSettings()
         }
     }
 
@@ -911,39 +1069,36 @@ class MainActivity : GenericActivity() {
     private fun showAuthenticationRequestedDialog(identity: String) {
         currentlyDisplayedAuthDialog?.dismiss()
 
-        // Abratel: nobody types the extension password (it is random and delivered by the portal),
-        // so instead of asking for it we explain how to configure the extension again
+        // Abratel: nobody types the extension password (it is random and delivered by the portal), so instead
+        // of asking for it we explain how to configure the extension again. Plain Material dialog with its own
+        // buttons: "Generate a new activation" opens the portal right at the app activation of this extension,
+        // "Open the portal" opens the portal home. Both only open a web page (AbratelPortal.open), nothing else.
+        val username = identity.substringAfter("sip:").substringBefore("@")
         val label = AppUtils.getFormattedString(
             R.string.account_settings_dialog_invalid_password_message,
-            LinphoneUtils.abratelExtensionOnly(
-                identity.substringAfter("sip:").substringBefore("@")
-            )
+            LinphoneUtils.abratelExtensionOnly(username)
         )
-        val model = PasswordDialogModel(label)
-        val dialog = DialogUtils.getAuthRequestedDialog(this, model)
-
-        model.dismissEvent.observe(this) {
-            it.consume {
-                dialog.dismiss()
+        val activationUrl = AbratelPortal.activationUrl(AbratelPortal.extensionFromUsername(username))
+        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.account_settings_dialog_invalid_password_title)
+            .setMessage(label)
+            .setPositiveButton(R.string.abratel_new_activation) { _, _ ->
+                Log.i("$TAG Abratel: opening the portal at the app activation of the extension")
+                AbratelPortal.open(this, activationUrl)
             }
-        }
-
-        model.confirmEvent.observe(this) {
-            it.consume {
-                // Abratel: the main button opens the customer portal, where a new QR code can be generated
-                try {
-                    startActivity(
-                        Intent(Intent.ACTION_VIEW, Uri.parse("https://portal.abratel.com.br/cliente"))
-                    )
-                } catch (e: Exception) {
-                    Log.e("$TAG Failed to open customer portal: $e")
-                }
-                dialog.dismiss()
+            .setNegativeButton(R.string.abratel_reconfigure_open_portal) { _, _ ->
+                Log.i("$TAG Abratel: opening the customer portal")
+                AbratelPortal.open(this, AbratelPortal.PORTAL_URL)
             }
-        }
+            .setNeutralButton(R.string.abratel_support_close, null)
+            .create()
 
-        dialog.show()
-        currentlyDisplayedAuthDialog = dialog
+        try {
+            dialog.show()
+            currentlyDisplayedAuthDialog = dialog
+        } catch (e: WindowManager.BadTokenException) {
+            Log.e("$TAG Failed to show authentication dialog: $e")
+        }
     }
 
     private fun exportFileToNativeMediaGallery(filePath: String) {

@@ -91,6 +91,11 @@ class SettingsViewModel
 
     val autoRecordCalls = MutableLiveData<Boolean>()
 
+    // Abratel: Dial tab key sound, call waiting, and where call recordings are stored
+    val abratelDialpadTones = MutableLiveData<Boolean>()
+    val abratelAcceptCallWaiting = MutableLiveData<Boolean>()
+    val abratelRecordingsLocation = MutableLiveData<String>()
+
     val showRingtonePickerEvent = MutableLiveData<Event<Uri?>>()
 
     // Conversations settings
@@ -301,7 +306,7 @@ class SettingsViewModel
         showContactsSettings.value = true
 
         expandSecurity.value = false
-        expandCalls.value = false
+        expandCalls.value = true // Abratel: call settings (recording, key sound, call waiting) open by default
         expandConversations.value = false
         expandContacts.value = false
         expandMeetings.value = false
@@ -348,6 +353,14 @@ class SettingsViewModel
             videoFecEnabled.postValue(core.isFecEnabled)
             vibrateDuringIncomingCall.postValue(core.isVibrationOnIncomingCallEnabled)
             autoRecordCalls.postValue(corePreferences.automaticallyStartCallRecording)
+            abratelDialpadTones.postValue(corePreferences.abratelDialpadTones)
+            abratelAcceptCallWaiting.postValue(corePreferences.abratelAcceptCallWaiting)
+            abratelRecordingsLocation.postValue(
+                AppUtils.getFormattedString(
+                    R.string.abratel_settings_recordings_location,
+                    org.linphone.abratel.AbratelRecordings.folderForDisplay()
+                )
+            )
             useSmffForCallRecording.postValue(corePreferences.callRecordingUseSmffFormat)
 
             useWifiOnly.postValue(core.isWifiOnlyEnabled)
@@ -518,6 +531,24 @@ class SettingsViewModel
         coreContext.postOnCoreThread { core ->
             core.isVibrationOnIncomingCallEnabled = newValue
             vibrateDuringIncomingCall.postValue(newValue)
+        }
+    }
+
+    @UiThread
+    fun abratelToggleDialpadTones() {
+        val newValue = abratelDialpadTones.value == false
+        coreContext.postOnCoreThread {
+            corePreferences.abratelDialpadTones = newValue
+            abratelDialpadTones.postValue(newValue)
+        }
+    }
+
+    @UiThread
+    fun abratelToggleAcceptCallWaiting() {
+        val newValue = abratelAcceptCallWaiting.value == false
+        coreContext.postOnCoreThread {
+            corePreferences.abratelAcceptCallWaiting = newValue
+            abratelAcceptCallWaiting.postValue(newValue)
         }
     }
 

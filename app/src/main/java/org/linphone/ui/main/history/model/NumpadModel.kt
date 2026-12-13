@@ -145,6 +145,11 @@ open class NumpadModel
 
     @UiThread
     private fun startPlayingDtmf(dtmf: String) {
+        // Abratel: outside calls the key sound follows our own "Som das teclas" setting (on by default)
+        if (!inCallNumpad) {
+            org.linphone.abratel.AbratelDialTones.play(dtmf)
+            return
+        }
         if (dtmf.isEmpty() || (!inCallNumpad && !systemPolicyAllowsDtmf)) return
 
         coreContext.postOnCoreThread { core ->
@@ -155,6 +160,7 @@ open class NumpadModel
 
     @UiThread
     private fun stopPlayingDtmf(dtmf: String) {
+        if (!inCallNumpad) return // Abratel: short tone of fixed length, see AbratelDialTones
         if (dtmf.isEmpty() || (!inCallNumpad && !systemPolicyAllowsDtmf)) return
 
         coreContext.postOnCoreThread { core ->

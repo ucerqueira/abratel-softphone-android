@@ -365,6 +365,16 @@ class AccountProfileViewModel
         expandDevices.value = expandDevices.value == false
     }
 
+    // Abratel: "Reconectar ramal" in the account details
+    @UiThread
+    fun abratelReconnect() {
+        coreContext.postOnCoreThread {
+            if (::account.isInitialized) {
+                org.linphone.abratel.AbratelReconnect.reconnect(account)
+            }
+        }
+    }
+
     @UiThread
     fun toggleRegister() {
         coreContext.postOnCoreThread { core ->

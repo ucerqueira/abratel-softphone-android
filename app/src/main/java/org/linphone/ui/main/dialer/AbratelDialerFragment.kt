@@ -10,6 +10,9 @@
 package org.linphone.ui.main.dialer
 
 import android.os.Bundle
+import android.text.InputType
+import android.view.inputmethod.InputMethodManager
+import android.widget.PopupMenu
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -34,7 +37,46 @@ class AbratelDialerFragment : AbstractMainFragment() {
 
     private lateinit var dialerViewModel: AbratelDialerViewModel
 
+    // Abratel: letters typed with the system keyboard (contact search by name)
+    private var abratelLettersMode = false
+
     override fun onDefaultAccountChanged() { }
+
+    override fun onPause() {
+        // Abratel: back to the keypad only (the system keyboard never stays open over the Dial tab)
+        if (abratelLettersMode) abratelSetLettersMode(false)
+        super.onPause()
+    }
+
+    private fun abratelSetLettersMode(letters: Boolean) {
+        abratelLettersMode = letters
+        val number = binding.numpad.dialedNumber
+        val inputMethodManager = requireContext().getSystemService(InputMethodManager::class.java)
+        number.inputType = if (letters) {
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PERSON_NAME or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        } else {
+            InputType.TYPE_CLASS_PHONE
+        }
+        number.showSoftInputOnFocus = letters
+        number.setSelection(number.text?.length ?: 0)
+        binding.numpad.abratelDialerKeyboard.setImageResource(if (letters) R.drawable.phone else R.drawable.keyboard)
+        binding.numpad.abratelDialerKeyboard.contentDescription = getString(
+            if (letters) R.string.abratel_dialer_type_numbers else R.string.abratel_dialer_type_letters
+        )
+        if (letters) {
+            number.requestFocus()
+            inputMethodManager?.showSoftInput(number, InputMethodManager.SHOW_IMPLICIT)
+        } else {
+            inputMethodManager?.hideSoftInputFromWindow(number.windowToken, 0)
+        }
+    }
+
+    private fun abratelPickMatch(match: org.linphone.abratel.AbratelDialerSearch.Match) {
+        if (abratelLettersMode) abratelSetLettersMode(false)
+        val number = binding.numpad.dialedNumber
+        number.setText(match.number)
+        number.setSelection(number.text?.length ?: 0)
+    }
 
     override fun onSlidingPaneClosed() { }
 
@@ -62,7 +104,58 @@ class AbratelDialerFragment : AbstractMainFragment() {
 
         // The typed number always stays on one line, the text shrinks to fit the field
         // (bigger than in the "new call" screen: on the Dial tab the number is the main thing on screen)
-        number.doAfterTextChanged { StartCallFragment.abratelFitDialedNumber(number, ABRATEL_DIALER_NUMBER_MAX_SP) }
+        number.doAfterTextChanged {
+            StartCallFragment.abratelFitDialedNumber(number, ABRATEL_DIALER_NUMBER_MAX_SP)
+            dialerViewModel.abratelSearch(it?.toString().orEmpty())
+        }
+
+        // Abratel: keyboard button = type letters (search contacts by name); again = back to the keypad only
+        val keyboardButton = binding.numpad.abratelDialerKeyboard
+        keyboardButton.setOnClickListener {
+            abratelSetLettersMode(!abratelLettersMode)
+        }
+
+        // Abratel: contacts matching what was typed; tap = put the contact's number in the field (a list when several)
+        val matchView = binding.numpad.abratelDialerMatch
+        dialerViewModel.abratelMatches.observe(viewLifecycleOwner) { matches ->
+            when {
+                matches == null -> {
+                    matchView.visibility = View.GONE
+                }
+                matches.isEmpty() -> {
+                    matchView.text = getString(R.string.abratel_dialer_no_contact_found)
+                    matchView.alpha = 0.6f
+                    matchView.visibility = View.VISIBLE
+                }
+                else -> {
+                    val first = matches[0]
+                    val label = "${first.name} · ${first.number}"
+                    matchView.text = if (matches.size > 1) {
+                        getString(R.string.abratel_dialer_more_matches, label, matches.size - 1)
+                    } else {
+                        label
+                    }
+                    matchView.alpha = 1f
+                    matchView.visibility = View.VISIBLE
+                }
+            }
+        }
+        matchView.setOnClickListener {
+            val matches = dialerViewModel.abratelMatches.value.orEmpty()
+            if (matches.size == 1) {
+                abratelPickMatch(matches[0])
+            } else if (matches.size > 1) {
+                val popup = PopupMenu(requireContext(), matchView)
+                matches.forEachIndexed { index, match ->
+                    popup.menu.add(0, index, index, "${match.name} · ${match.number}")
+                }
+                popup.setOnMenuItemClickListener { item ->
+                    matches.getOrNull(item.itemId)?.let { abratelPickMatch(it) }
+                    true
+                }
+                popup.show()
+            }
+        }
         number.doOnLayout { StartCallFragment.abratelFitDialedNumber(number, ABRATEL_DIALER_NUMBER_MAX_SP) }
 
         dialerViewModel.appendDigitEvent.observe(viewLifecycleOwner) {

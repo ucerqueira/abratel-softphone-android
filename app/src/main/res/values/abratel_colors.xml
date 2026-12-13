@@ -25,4 +25,9 @@
     <color name="abratel_dark_text">#EEF2FA</color>
     <color name="abratel_dark_text_700">#C5CEDE</color>
     <color name="abratel_dark_text_secondary">#A9B4C8</color>
+
+    <!-- Abratel: call history, outgoing in blue, incoming in green, missed in red (readable in light and dark) -->
+    <color name="abratel_call_outgoing">#2F7FE0</color>
+    <color name="abratel_call_incoming">#2E9E6B</color>
+    <color name="abratel_call_missed">#DD5F5F</color>
 </resources>

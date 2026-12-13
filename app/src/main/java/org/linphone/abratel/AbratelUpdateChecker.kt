@@ -25,7 +25,7 @@ import org.linphone.core.tools.Log
 object AbratelUpdateChecker {
     private const val TAG = "[Abratel Update Checker]"
 
-    private const val VERSION_URL = "https://portal.abratel.com.br/app/softphone-versao.json"
+    private const val VERSION_URL = AbratelPortal.VERSION_URL
     private const val TIMEOUT_MS = 5000
     private const val PREFS = "abratel"
     private const val KEY_LAST_CHECK = "update_last_check"

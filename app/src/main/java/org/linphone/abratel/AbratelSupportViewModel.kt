@@ -4,38 +4,88 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
+import android.util.Base64
+import androidx.annotation.AnyThread
 import androidx.annotation.UiThread
 import androidx.annotation.WorkerThread
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.zip.GZIPOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 import org.json.JSONObject
 import org.linphone.BuildConfig
 import org.linphone.LinphoneApplication.Companion.coreContext
 import org.linphone.core.Core
 import org.linphone.core.RegistrationState
 import org.linphone.core.tools.Log
-import org.linphone.utils.LinphoneUtils
 
-// Abratel: opens a support ticket in the portal from the Help screen.
-// Only the typed text and the few fields below are sent: no logs, no configuration, no SIP password.
-// The support key comes from the remote provisioning ([abratel] suporte_chave) and must never be logged.
+// Abratel: "Suporte" form of the side menu, opens a ticket in the portal (POST /app/suporte).
+// Sent: subject, message, optional contact name/phone, a few facts about the phone and, only when the user keeps
+// "send configuration and logs" checked, the app configuration (passwords, keys and tokens removed here, before
+// anything leaves the phone) and the latest app log (gzip). Never the SIP password.
+// The support key comes from the activation ([abratel] suporte_chave) and is never logged.
 class AbratelSupportViewModel : ViewModel() {
     companion object {
         private const val TAG = "[Abratel Support ViewModel]"
 
-        private const val SUPPORT_URL = "https://portal.abratel.com.br/app/suporte"
-        private const val TIMEOUT_MS = 10000
+        private const val TIMEOUT_MS = 30000
 
-        const val PORTAL_TICKETS_URL = "https://portal.abratel.com.br/cliente#tickets"
         const val MESSAGE_MIN_LENGTH = 10
         const val MESSAGE_MAX_LENGTH = 2000
+
+        // Portal limits: 4 attachments, 1.5 MB each, 3 MB in total (decoded)
+        private const val MAX_CONFIG_BYTES = 512 * 1024
+        private const val MAX_LOG_GZ_BYTES = 1300 * 1024
+        private const val MAX_LOG_TEXT_CHARS = 12 * 1024 * 1024
 
         @WorkerThread
         fun getSupportKey(core: Core): String {
             return core.config.getString("abratel", "suporte_chave", "").orEmpty().trim()
+        }
+
+        // Entries whose value is a secret (or holds one): passwords, ha1, keys, tokens, provisioning / contacts links
+        private val SECRET_KEY = Regex(
+            "passw|ha1|secret|token|chave|key|contacts_url|config-uri|config_uri|provisioning|prid|param",
+            RegexOption.IGNORE_CASE
+        )
+        private val LOG_SECRETS = listOf(
+            Regex("(pn-(?:prid|param)=)[^;>\\s\"]+", RegexOption.IGNORE_CASE) to "$1***",
+            Regex("(/app/(?:sp|spa|contatos|entrar)/)[^\\s\"'\\]>]+", RegexOption.IGNORE_CASE) to "$1***",
+            Regex("(linphone-config:)\\S+", RegexOption.IGNORE_CASE) to "$1***",
+            Regex(
+                "((?:passwd|password|ha1|suporte_chave|access_token|refresh_token|abratel_contacts_url)\\s*[=:]\\s*)\\S+",
+                RegexOption.IGNORE_CASE
+            ) to "$1***"
+        )
+
+        // linphonerc without any secret value (done on the phone; the portal masks them again on its side)
+        @AnyThread
+        fun sanitizeConfig(config: String): String {
+            val out = StringBuilder()
+            for (line in config.lines()) {
+                val trimmed = line.trimStart()
+                val equals = line.indexOf('=')
+                if (equals > 0 && !trimmed.startsWith("[") && !trimmed.startsWith("#") &&
+                    SECRET_KEY.containsMatchIn(line.substring(0, equals))
+                ) {
+                    out.append(line.substring(0, equals)).append("=***\n")
+                } else {
+                    out.append(scrubLog(line)).append('\n')
+                }
+            }
+            return out.toString()
+        }
+
+        @AnyThread
+        fun scrubLog(text: String): String {
+            var result = text
+            for ((regex, replacement) in LOG_SECRETS) result = regex.replace(result, replacement)
+            return result
         }
     }
 
@@ -52,18 +102,25 @@ class AbratelSupportViewModel : ViewModel() {
 
     val state = MutableLiveData<State>(State.Editing)
 
-    // Number/extension the ticket is opened for (no server), empty if there is no account
+    // Extension the ticket is opened for (no server), empty if there is no account
     val extension = MutableLiveData<String>()
+
+    // null while unknown; false = this activation has no support key (a new activation is needed)
+    val hasKey = MutableLiveData<Boolean?>(null)
+
+    // Portal page where a new activation of this extension is generated
+    val activationUrl = MutableLiveData(AbratelPortal.PORTAL_URL)
 
     init {
         coreContext.postOnCoreThread { core ->
-            val identity = core.defaultAccount?.params?.identityAddress
-            extension.postValue(LinphoneUtils.getDisplayableAddress(identity))
+            extension.postValue(AbratelPortal.abratelExtension(core))
+            hasKey.postValue(getSupportKey(core).isNotEmpty())
+            activationUrl.postValue(AbratelPortal.activationUrl(core))
         }
     }
 
     @UiThread
-    fun send(text: String) {
+    fun send(subject: String, text: String, contactName: String, contactPhone: String, sendConfig: Boolean) {
         val message = text.trim()
         if (message.length < MESSAGE_MIN_LENGTH || message.length > MESSAGE_MAX_LENGTH) return
         if (state.value is State.Sending || state.value is State.Done) return
@@ -74,7 +131,7 @@ class AbratelSupportViewModel : ViewModel() {
             val key = getSupportKey(core)
             val account = AbratelManualAccounts.abratelAccount(core) // never a manual account
             val info = JSONObject()
-            info.put("ramal", account?.params?.identityAddress?.username.orEmpty())
+            info.put("ramal", AbratelPortal.extensionFromUsername(account?.params?.identityAddress?.username))
             info.put("app", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
             info.put("android", Build.VERSION.RELEASE.orEmpty())
             info.put("aparelho", "${Build.MANUFACTURER} ${Build.MODEL}")
@@ -86,21 +143,99 @@ class AbratelSupportViewModel : ViewModel() {
             info.put("rede", getNetworkType(context))
             val body = JSONObject()
             body.put("chave", key)
+            body.put("assunto", subject.trim().take(80))
             body.put("mensagem", message)
+            body.put("contato", JSONObject().put("nome", contactName.trim().take(60)).put("telefone", contactPhone.trim().take(20)))
+            body.put("plataforma", "android")
             body.put("info", info)
-            val payload = body.toString()
+            body.put("enviarConfig", sendConfig)
+            val config = if (sendConfig) core.config.dump().orEmpty() else ""
 
             viewModelScope.launch(Dispatchers.IO) {
-                state.postValue(post(payload))
+                if (sendConfig) {
+                    body.put("anexos", buildAttachments(context, config))
+                }
+                state.postValue(post(body.toString()))
             }
         }
+    }
+
+    @WorkerThread
+    private fun buildAttachments(context: Context, config: String): JSONArray {
+        val attachments = JSONArray()
+        try {
+            val sanitized = sanitizeConfig(config).toByteArray(Charsets.UTF_8)
+            val bytes = if (sanitized.size > MAX_CONFIG_BYTES) sanitized.copyOf(MAX_CONFIG_BYTES) else sanitized
+            if (bytes.isNotEmpty()) {
+                attachments.put(
+                    JSONObject().put("nome", "linphonerc.txt")
+                        .put("conteudo", Base64.encodeToString(bytes, Base64.NO_WRAP))
+                        .put("tipo", "text/plain")
+                )
+            }
+        } catch (e: Exception) {
+            Log.w("$TAG Configuration not attached: ${e.javaClass.simpleName}")
+        }
+        try {
+            val log = readLogs(context)
+            if (log.isNotEmpty()) {
+                var text = scrubLog(log)
+                var gz = gzip(text)
+                // Keep the most recent part when it is too big for the portal
+                while (gz.size > MAX_LOG_GZ_BYTES && text.length > 1024) {
+                    text = text.substring(text.length / 2)
+                    gz = gzip(text)
+                }
+                if (gz.size <= MAX_LOG_GZ_BYTES) {
+                    attachments.put(
+                        JSONObject().put("nome", "log.gz")
+                            .put("conteudo", Base64.encodeToString(gz, Base64.NO_WRAP))
+                            .put("tipo", "application/gzip")
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            Log.w("$TAG Log not attached: ${e.javaClass.simpleName}")
+        }
+        return attachments
+    }
+
+    // App log files (log collection in the app files folder), oldest first, at most the last 12 M characters
+    @WorkerThread
+    private fun readLogs(context: Context): String {
+        val files = context.filesDir.listFiles { file -> file.isFile && file.name.endsWith(".log") }
+            .orEmpty().sortedBy { it.lastModified() }
+        if (files.isEmpty()) return ""
+        val text = StringBuilder()
+        for (file in files) {
+            text.append("===== ").append(file.name).append(" =====\n")
+            text.append(readTail(file, MAX_LOG_TEXT_CHARS))
+            if (text.length > MAX_LOG_TEXT_CHARS) text.delete(0, text.length - MAX_LOG_TEXT_CHARS)
+        }
+        return text.toString()
+    }
+
+    @WorkerThread
+    private fun readTail(file: File, maxBytes: Int): String {
+        val length = file.length()
+        file.inputStream().use { input ->
+            if (length > maxBytes) input.skip(length - maxBytes)
+            return input.readBytes().toString(Charsets.UTF_8)
+        }
+    }
+
+    @WorkerThread
+    private fun gzip(text: String): ByteArray {
+        val output = ByteArrayOutputStream()
+        GZIPOutputStream(output).use { it.write(text.toByteArray(Charsets.UTF_8)) }
+        return output.toByteArray()
     }
 
     @WorkerThread
     private fun post(payload: String): State {
         try {
             // Never log the payload, it contains the support key
-            val response = AbratelHttp.request(SUPPORT_URL, payload, TIMEOUT_MS)
+            val response = AbratelHttp.request(AbratelPortal.SUPPORT_URL, payload, TIMEOUT_MS)
             val json = try {
                 JSONObject(response.body)
             } catch (e: Exception) {

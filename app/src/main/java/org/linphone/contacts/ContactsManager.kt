@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 import org.linphone.LinphoneApplication.Companion.coreContext
 import org.linphone.LinphoneApplication.Companion.corePreferences
 import org.linphone.abratel.AbratelCompanyContacts
+import org.linphone.abratel.AbratelNumberMatch
 import org.linphone.core.Account
 import org.linphone.core.Address
 import org.linphone.core.ConferenceInfo
@@ -496,7 +497,7 @@ class ContactsManager
             )
         }
 
-        return if (!username.isNullOrEmpty() && (username.startsWith("+") || username.isDigitsOnly())) {
+        val found = if (!username.isNullOrEmpty() && (username.startsWith("+") || username.isDigitsOnly())) {
             Log.i("$TAG Looking for friend using phone number [$username]")
             val foundUsingPhoneNumber = coreContext.core.findFriendByPhoneNumber(username)
             if (foundUsingPhoneNumber != null) {
@@ -506,6 +507,9 @@ class ContactsManager
         } else {
             null
         }
+        // Abratel: extension of a local contact saved with another domain, or phone number written another way
+        // (formatting, trunk 0, carrier code, country code 55)
+        return found ?: AbratelNumberMatch.find(coreContext.core, username)
     }
 
     @WorkerThread

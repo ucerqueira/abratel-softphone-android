@@ -14,6 +14,12 @@
             name="helpClickedListener"
             type="View.OnClickListener" />
         <variable
+            name="abratelReconnectClickListener"
+            type="View.OnClickListener" />
+        <variable
+            name="abratelSupportClickListener"
+            type="View.OnClickListener" />
+        <variable
             name="quitClickedListener"
             type="View.OnClickListener" />
         <variable
@@ -84,15 +90,35 @@
                 app:layout_constraintBottom_toBottomOf="@id/brand_name"
                 app:layout_constraintEnd_toEndOf="parent"/>
 
+            <!-- Abratel: easy to find "unregister and register again", the result is shown in a toast -->
+            <androidx.appcompat.widget.AppCompatTextView
+                android:onClick="@{abratelReconnectClickListener}"
+                style="@style/header_style"
+                android:id="@+id/abratel_reconnect"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="15dp"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="10dp"
+                android:padding="5dp"
+                android:text="@string/abratel_reconnect"
+                android:drawableStart="@drawable/arrow_clockwise"
+                android:drawablePadding="8dp"
+                android:background="@drawable/squircle_transparent_button_background"
+                app:drawableTint="?attr/color_main1_500"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/brand_icon" />
+
             <ScrollView
                 android:layout_width="0dp"
                 android:layout_height="0dp"
-                android:layout_marginTop="15dp"
+                android:layout_marginTop="10dp"
                 android:layout_marginBottom="15dp"
                 android:fillViewport="true"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/brand_name"
+                app:layout_constraintTop_toBottomOf="@id/abratel_reconnect"
                 app:layout_constraintBottom_toTopOf="@id/add_account">
                 <!-- Abratel: tapping an account makes it the one used for outgoing calls (highlighted) -->
 
@@ -232,8 +258,9 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintBottom_toTopOf="@id/help" />
 
+            <!-- Abratel: "Suporte" (ticket form, with configuration and logs) instead of the Linphone help screen -->
             <androidx.appcompat.widget.AppCompatTextView
-                android:onClick="@{helpClickedListener}"
+                android:onClick="@{abratelSupportClickListener}"
                 style="@style/header_style"
                 android:id="@+id/help"
                 android:layout_width="0dp"
@@ -242,8 +269,8 @@
                 android:layout_marginStart="10dp"
                 android:layout_marginEnd="10dp"
                 android:padding="5dp"
-                android:text="@string/help_title"
-                android:drawableStart="@drawable/question"
+                android:text="@string/abratel_support_menu"
+                android:drawableStart="@drawable/headset"
                 android:drawableEnd="@drawable/caret_right"
                 android:drawablePadding="8dp"
                 android:background="@drawable/squircle_transparent_button_background"

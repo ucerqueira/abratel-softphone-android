@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Abratel: every other row of the call history on a subtle grey (same states as primary_cell_background) -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true"
+        android:drawable="@drawable/color_main2_200" />
+    <item android:state_activated="true"
+        android:drawable="@drawable/color_main2_200" />
+    <item android:state_pressed="true"
+        android:drawable="@drawable/color_main2_200" />
+    <item android:state_hovered="true"
+        android:drawable="@drawable/color_main2_200" />
+    <item
+        android:drawable="@drawable/color_main2_100" />
+</selector>

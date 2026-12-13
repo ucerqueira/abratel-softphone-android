@@ -163,8 +163,8 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
             android:layout_marginEnd="10dp"
-            android:text="@string/settings_calls_auto_record_title"
-            android:maxLines="2"
+            android:text="@string/abratel_settings_auto_record_title"
+            android:maxLines="3"
             android:ellipsize="end"
             android:labelFor="@id/auto_record_switch"
             app:layout_constraintTop_toTopOf="@id/auto_record_switch"
@@ -184,6 +184,92 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toBottomOf="@id/vibrate_switch" />
 
+        <!-- Abratel: says exactly where the recordings are stored and where to find them in the app -->
+        <androidx.appcompat.widget.AppCompatTextView
+            style="@style/settings_subtitle_style"
+            android:id="@+id/abratel_recordings_location"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginTop="4dp"
+            android:text="@{viewModel.abratelRecordingsLocation}"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/auto_record_switch" />
+
+        <!-- Abratel: key sound of the Dial tab and call waiting -->
+        <androidx.appcompat.widget.AppCompatTextView
+            style="@style/settings_title_style"
+            android:onClick="@{() -> viewModel.abratelToggleDialpadTones()}"
+            android:id="@+id/abratel_dialpad_tones_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="10dp"
+            android:text="@string/abratel_settings_dialpad_tones"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:labelFor="@id/abratel_dialpad_tones_switch"
+            app:layout_constraintTop_toTopOf="@id/abratel_dialpad_tones_switch"
+            app:layout_constraintBottom_toBottomOf="@id/abratel_dialpad_tones_switch"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/abratel_dialpad_tones_switch"/>
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            style="@style/material_switch_style"
+            android:id="@+id/abratel_dialpad_tones_switch"
+            android:onClick="@{() -> viewModel.abratelToggleDialpadTones()}"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:layout_marginEnd="16dp"
+            android:checked="@{viewModel.abratelDialpadTones}"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/abratel_recordings_location" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            style="@style/settings_title_style"
+            android:onClick="@{() -> viewModel.abratelToggleAcceptCallWaiting()}"
+            android:id="@+id/abratel_call_waiting_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="10dp"
+            android:text="@string/abratel_settings_accept_call_waiting"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:labelFor="@id/abratel_call_waiting_switch"
+            app:layout_constraintTop_toTopOf="@id/abratel_call_waiting_switch"
+            app:layout_constraintBottom_toBottomOf="@id/abratel_call_waiting_switch"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/abratel_call_waiting_switch"/>
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            style="@style/material_switch_style"
+            android:id="@+id/abratel_call_waiting_switch"
+            android:onClick="@{() -> viewModel.abratelToggleAcceptCallWaiting()}"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:layout_marginEnd="16dp"
+            android:checked="@{viewModel.abratelAcceptCallWaiting}"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/abratel_dialpad_tones_switch" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            style="@style/settings_subtitle_style"
+            android:id="@+id/abratel_call_waiting_subtitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginTop="4dp"
+            android:text="@string/abratel_settings_accept_call_waiting_subtitle"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/abratel_call_waiting_switch" />
+
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/change_ringtone"
             style="@style/settings_title_style"
@@ -202,7 +288,7 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintHorizontal_bias="0.0"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/auto_record_switch" />
+            app:layout_constraintTop_toBottomOf="@id/abratel_call_waiting_subtitle" />
 
         <androidx.appcompat.widget.AppCompatTextView
             style="@style/settings_title_style"

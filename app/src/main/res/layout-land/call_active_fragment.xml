@@ -277,18 +277,30 @@
                 app:layout_constraintHeight_max="@{viewModel.pipMode ? @dimen/call_video_preview_pip_max_size : @dimen/call_video_preview_max_size, default=@dimen/call_video_preview_max_size}"
                 app:layout_constraintWidth_max="@{viewModel.pipMode ? @dimen/call_video_preview_pip_max_size : @dimen/call_video_preview_max_size, default=@dimen/call_video_preview_max_size}" />
 
-            <ImageView
+            <!-- Abratel: well visible "Gravando" badge (red dot + text) while the call is recorded -->
+            <androidx.appcompat.widget.AppCompatTextView
+                style="@style/default_text_style_700"
                 android:id="@+id/recording"
-                android:layout_width="@dimen/icon_size"
-                android:layout_height="@dimen/icon_size"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:layout_marginStart="10dp"
-                android:src="@drawable/record_fill"
+                android:paddingStart="10dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:background="@drawable/abratel_recording_badge_background"
+                android:text="@string/abratel_call_recording_badge"
+                android:textColor="@color/bc_white"
+                android:textSize="13sp"
+                android:drawableStart="@drawable/record_fill"
+                android:drawablePadding="6dp"
+                android:gravity="center_vertical"
                 android:contentDescription="@string/content_description_call_is_being_recorded"
                 android:visibility="@{viewModel.isRecording ? View.VISIBLE : View.GONE, default=gone}"
+                app:drawableTint="@color/bc_white"
                 app:layout_constraintTop_toBottomOf="@id/call_media_encryption_info"
-                app:layout_constraintStart_toStartOf="parent"
-                app:tint="?attr/color_danger_500" />
+                app:layout_constraintStart_toStartOf="parent" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 

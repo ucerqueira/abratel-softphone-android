@@ -179,10 +179,30 @@ class HistoryListAdapter :
     inner class CallLogViewHolder(
         val binding: HistoryListCellBinding
     ) : RecyclerView.ViewHolder(binding.root) {
+        // Abratel: theme colour of the date/time text, put back for calls that aren't coloured
+        private val abratelDefaultDateColor: Int? = binding.dateTime.currentTextColor
+
         @UiThread
         fun bind(callLogModel: CallLogModel) {
             with(binding) {
                 model = callLogModel
+
+                // Abratel: every other row on a subtle grey; date/time (and arrow) in blue for outgoing calls,
+                // green for incoming ones and red for missed ones
+                root.setBackgroundResource(
+                    if (bindingAdapterPosition % 2 == 1) R.drawable.abratel_history_cell_alt_background else R.drawable.primary_cell_background
+                )
+                val color = when (callLogModel.iconResId) {
+                    R.drawable.outgoing_call -> R.color.abratel_call_outgoing
+                    R.drawable.incoming_call -> R.color.abratel_call_incoming
+                    R.drawable.incoming_call_missed, R.drawable.outgoing_call_missed -> R.color.abratel_call_missed
+                    else -> 0
+                }
+                if (color != 0) {
+                    dateTime.setTextColor(root.context.getColor(color))
+                } else {
+                    dateTime.setTextColor(abratelDefaultDateColor ?: dateTime.currentTextColor)
+                }
 
                 setBindingRootSelectedAndActivatedIfNeeded(binding, bindingAdapterPosition)
 

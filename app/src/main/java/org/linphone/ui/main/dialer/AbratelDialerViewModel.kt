@@ -12,6 +12,8 @@ package org.linphone.ui.main.dialer
 import androidx.annotation.UiThread
 import androidx.lifecycle.MutableLiveData
 import org.linphone.LinphoneApplication.Companion.coreContext
+import org.linphone.R
+import org.linphone.abratel.AbratelDialerSearch
 import org.linphone.core.Call
 import org.linphone.core.tools.Log
 import org.linphone.ui.main.history.model.NumpadModel
@@ -48,6 +50,28 @@ class AbratelDialerViewModel
         MutableLiveData()
     }
 
+    // Abratel: contacts matching what was typed (T9 digits or letters); null = no search (nothing shown)
+    val abratelMatches = MutableLiveData<List<AbratelDialerSearch.Match>?>(null)
+
+    private var abratelSearchSequence = 0
+
+    @UiThread
+    fun abratelSearch(query: String) {
+        val sequence = ++abratelSearchSequence
+        val q = query.trim()
+        val byText = q.any { it.isLetter() }
+        if (q.isEmpty() || (!byText && q.count { it.isDigit() } < 2)) {
+            abratelMatches.value = null
+            return
+        }
+        coreContext.postOnCoreThread { core ->
+            val result = AbratelDialerSearch.search(core, q)
+            coreContext.postOnMainThread {
+                if (sequence == abratelSearchSequence) abratelMatches.value = result
+            }
+        }
+    }
+
     init {
         dialedNumber.value = ""
 
@@ -72,8 +96,13 @@ class AbratelDialerViewModel
                 removeCharacterAtCurrentPositionEvent.value = Event(true)
             },
             { // onCallClicked
-                val number = dialedNumber.value.orEmpty().trim()
-                if (number.isNotEmpty()) {
+                val typed = dialedNumber.value.orEmpty().trim()
+                // Abratel: a name typed with letters calls the first contact found
+                val byName = typed.any { it.isLetter() }
+                val number = if (byName) abratelMatches.value?.firstOrNull()?.number.orEmpty() else typed
+                if (byName && number.isEmpty()) {
+                    showRedToast(R.string.abratel_dialer_no_contact_found, R.drawable.warning_circle)
+                } else if (number.isNotEmpty()) {
                     coreContext.postOnCoreThread { core ->
                         val address = core.interpretUrl(
                             number,

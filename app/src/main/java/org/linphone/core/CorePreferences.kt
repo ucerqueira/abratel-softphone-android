@@ -148,6 +148,22 @@ class CorePreferences
             config.setBool("app", "use_smff_for_call_recording", value)
         }
 
+    // Abratel: key-press sound of the Dial tab keys (AbratelDialTones)
+    @get:AnyThread @set:WorkerThread
+    var abratelDialpadTones: Boolean
+        get() = config.getBool("abratel", "dialpad_tones", true)
+        set(value) {
+            config.setBool("abratel", "dialpad_tones", value)
+        }
+
+    // Abratel: when off, a second incoming call during a call is declined with Busy (486)
+    @get:AnyThread @set:WorkerThread
+    var abratelAcceptCallWaiting: Boolean
+        get() = config.getBool("abratel", "accept_call_waiting", true)
+        set(value) {
+            config.setBool("abratel", "accept_call_waiting", value)
+        }
+
     @get:AnyThread @set:WorkerThread
     var automaticallyStartCallRecording: Boolean
         get() = config.getBool("app", "auto_start_call_record", false)

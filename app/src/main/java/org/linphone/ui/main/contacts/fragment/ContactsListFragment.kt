@@ -47,6 +47,14 @@ import org.linphone.LinphoneApplication.Companion.coreContext
 import java.io.File
 import org.linphone.R
 import org.linphone.abratel.AbratelCompanyContacts
+import org.linphone.abratel.AbratelContactsVcard
+import org.linphone.abratel.AbratelPortal
+import org.linphone.ui.GenericActivity
+import android.widget.TextView
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.linphone.core.FriendList
 import org.linphone.core.tools.Log
 import org.linphone.databinding.ContactsListFilterPopupMenuBinding
@@ -85,6 +93,77 @@ class ContactsListFragment : AbstractMainFragment() {
             (requireActivity() as MainActivity).loadContacts()
         } else {
             Log.w("$TAG READ_CONTACTS permission has been denied")
+        }
+    }
+
+    // Abratel: vCard export / import of the app's contacts through the system file picker
+    private var abratelPendingExport = ""
+
+    private val abratelExportLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("text/x-vcard")
+    ) { uri ->
+        val text = abratelPendingExport
+        abratelPendingExport = ""
+        if (uri == null || text.isEmpty()) return@registerForActivityResult
+        val context = requireContext().applicationContext
+        val activity = requireActivity() as GenericActivity
+        lifecycleScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                try {
+                    context.contentResolver.openOutputStream(uri, "wt")?.use {
+                        it.write(text.toByteArray(Charsets.UTF_8))
+                    } != null
+                } catch (e: Exception) {
+                    Log.e("$TAG Abratel: can't write vCard file: $e")
+                    false
+                }
+            }
+            if (ok) {
+                activity.showGreenToast(getString(R.string.abratel_contacts_export_done), R.drawable.check)
+            } else {
+                activity.showRedToast(getString(R.string.abratel_contacts_export_failed), R.drawable.warning_circle)
+            }
+        }
+    }
+
+    private val abratelImportLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val context = requireContext().applicationContext
+        val activity = requireActivity() as GenericActivity
+        lifecycleScope.launch {
+            val text = withContext(Dispatchers.IO) {
+                try {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        val reader = input.reader(Charsets.UTF_8)
+                        val buffer = CharArray(8192)
+                        val out = StringBuilder()
+                        while (out.length < AbratelContactsVcard.MAX_IMPORT_CHARS) {
+                            val read = reader.read(buffer)
+                            if (read == -1) break
+                            out.append(buffer, 0, read)
+                        }
+                        out.toString()
+                    }.orEmpty()
+                } catch (e: Exception) {
+                    Log.e("$TAG Abratel: can't read vCard file: $e")
+                    ""
+                }
+            }
+            coreContext.postOnCoreThread { core ->
+                val count = if (text.isEmpty()) -1 else AbratelContactsVcard.import(core, text)
+                coreContext.postOnMainThread {
+                    if (count > 0) {
+                        activity.showGreenToast(
+                            getString(R.string.abratel_contacts_import_done, count),
+                            R.drawable.check
+                        )
+                    } else {
+                        activity.showRedToast(getString(R.string.abratel_contacts_import_failed), R.drawable.warning_circle)
+                    }
+                }
+            }
         }
     }
 
@@ -214,6 +293,27 @@ class ContactsListFragment : AbstractMainFragment() {
 
         binding.setFilterClickListener {
             showFilterPopupMenu(binding.topBar.extraAction)
+        }
+
+        // Abratel: company contacts missing from this phone's activation (or key refused): explained, with a
+        // button to the portal page where a new activation of this extension is generated
+        val companyNotice = view.findViewById<View>(R.id.abratel_company_notice)
+        val companyNoticeTitle = view.findViewById<TextView>(R.id.abratel_company_notice_title)
+        view.findViewById<View>(R.id.abratel_company_notice_button)?.setOnClickListener {
+            coreContext.postOnCoreThread { core ->
+                val url = AbratelPortal.activationUrl(core)
+                coreContext.postOnMainThread { AbratelPortal.open(requireActivity(), url) }
+            }
+        }
+        AbratelCompanyContacts.status.observe(viewLifecycleOwner) { status ->
+            companyNotice?.visibility = if (status == AbratelCompanyContacts.Status.OK) View.GONE else View.VISIBLE
+            companyNoticeTitle?.setText(
+                if (status == AbratelCompanyContacts.Status.NOT_FOUND) {
+                    R.string.abratel_company_contacts_not_found
+                } else {
+                    R.string.abratel_company_contacts_not_configured
+                }
+            )
         }
 
         sharedViewModel.showContactEvent.observe(viewLifecycleOwner) {
@@ -404,6 +504,7 @@ class ContactsListFragment : AbstractMainFragment() {
             false
         )
         popupView.seeAllSelected = listViewModel.areAllContactsDisplayed.value == true
+        popupView.abratelShowFilters = listViewModel.showFilter.value == true
         popupView.showLinphoneFilter = listViewModel.isDefaultAccountLinphone.value == true
 
         val popupWindow = PopupWindow(
@@ -441,6 +542,40 @@ class ContactsListFragment : AbstractMainFragment() {
                 )
             }
             popupWindow.dismiss()
+        }
+
+        popupView.setAbratelExportClickListener {
+            popupWindow.dismiss()
+            coreContext.postOnCoreThread { core ->
+                val export = AbratelContactsVcard.export(core)
+                coreContext.postOnMainThread {
+                    if (!isAdded) return@postOnMainThread
+                    if (export.count == 0) {
+                        (requireActivity() as GenericActivity).showRedToast(
+                            getString(R.string.abratel_contacts_export_empty),
+                            R.drawable.warning_circle
+                        )
+                    } else {
+                        abratelPendingExport = export.vcards
+                        try {
+                            abratelExportLauncher.launch("contatos-abratel.vcf")
+                        } catch (e: Exception) {
+                            Log.e("$TAG Abratel: no file picker to export contacts: $e")
+                        }
+                    }
+                }
+            }
+        }
+
+        popupView.setAbratelImportClickListener {
+            popupWindow.dismiss()
+            try {
+                abratelImportLauncher.launch(
+                    arrayOf("text/x-vcard", "text/vcard", "text/directory", "text/plain", "application/octet-stream")
+                )
+            } catch (e: Exception) {
+                Log.e("$TAG Abratel: no file picker to import contacts: $e")
+            }
         }
 
         // Elevation is for showing a shadow around the popup

@@ -22,25 +22,66 @@
         android:layoutDirection="ltr"
         android:orientation="vertical">
 
-            <!-- Single line, text size is adjusted in AbratelDialerFragment; only what the numpad can type -->
-            <androidx.appcompat.widget.AppCompatEditText
-                style="@style/default_text_style"
-                android:id="@+id/dialed_number"
+            <!-- Abratel: the number being typed (single line, text size adjusted in AbratelDialerFragment), the keyboard
+                 button to type letters (contact search by name) and, below, the contact(s) matching what was typed -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="0.8"
-                android:layout_marginStart="12dp"
-                android:layout_marginEnd="12dp"
-                android:background="@null"
-                android:gravity="center"
-                android:inputType="phone"
-                android:digits="0123456789*#+"
-                android:importantForAutofill="no"
-                android:text="@={viewModel.dialedNumber}"
-                android:textSize="40sp"
-                android:maxLines="1"
-                android:singleLine="true"
-                android:contentDescription="@string/abratel_bottom_navigation_dial_label" />
+                android:orientation="vertical">
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1">
+
+                    <androidx.appcompat.widget.AppCompatEditText
+                        style="@style/default_text_style"
+                        android:id="@+id/dialed_number"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="44dp"
+                        android:layout_marginEnd="44dp"
+                        android:background="@null"
+                        android:gravity="center"
+                        android:inputType="phone"
+                        android:importantForAutofill="no"
+                        android:text="@={viewModel.dialedNumber}"
+                        android:textSize="40sp"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:contentDescription="@string/abratel_bottom_navigation_dial_label" />
+
+                    <ImageView
+                        android:id="@+id/abratel_dialer_keyboard"
+                        android:layout_width="@dimen/large_icon_size"
+                        android:layout_height="@dimen/large_icon_size"
+                        android:layout_gravity="end|center_vertical"
+                        android:layout_marginEnd="4dp"
+                        android:padding="5dp"
+                        android:src="@drawable/keyboard"
+                        android:background="@drawable/circle_transparent_button_background"
+                        android:contentDescription="@string/abratel_dialer_type_letters"
+                        app:tint="?attr/color_main2_500" />
+
+                </FrameLayout>
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    style="@style/default_text_style_600"
+                    android:id="@+id/abratel_dialer_match"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="4dp"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textSize="15sp"
+                    android:textColor="?attr/color_main1_500"
+                    android:visibility="gone" />
+
+            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
