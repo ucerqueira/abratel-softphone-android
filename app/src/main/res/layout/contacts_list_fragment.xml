@@ -14,6 +14,10 @@
         <variable
             name="viewModel"
             type="org.linphone.ui.main.contacts.viewmodel.ContactsListViewModel" />
+        <!-- Abratel: company contacts notice shown: the empty-list illustration is hidden so it never covers it -->
+        <variable
+            name="abratelNoticeShown"
+            type="Boolean" />
     </data>
 
     <androidx.slidingpanelayout.widget.SlidingPaneLayout
@@ -34,7 +38,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     app:constraint_referenced_ids="no_contacts_image, no_contacts_label"
-                    android:visibility="@{viewModel.contactsList.empty ? View.VISIBLE : View.GONE}" />
+                    android:visibility="@{viewModel.contactsList.empty &amp;&amp; !safeUnbox(abratelNoticeShown) ? View.VISIBLE : View.GONE}" />
 
                 <include
                     android:id="@+id/top_bar"
@@ -225,7 +229,7 @@
                     android:textColor="@color/secondary_button_label_color"
                     android:gravity="center"
                     android:background="@drawable/secondary_button_background"
-                    android:visibility="@{viewModel.contactsList.empty &amp;&amp; !viewModel.areAllContactsDisplayed ? View.VISIBLE : View.GONE}"
+                    android:visibility="@{viewModel.contactsList.empty &amp;&amp; !viewModel.areAllContactsDisplayed &amp;&amp; !safeUnbox(abratelNoticeShown) ? View.VISIBLE : View.GONE}"
                     app:layout_constraintTop_toBottomOf="@id/no_contacts_label"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"/>

@@ -306,7 +306,9 @@ class ContactsListFragment : AbstractMainFragment() {
             }
         }
         AbratelCompanyContacts.status.observe(viewLifecycleOwner) { status ->
-            companyNotice?.visibility = if (status == AbratelCompanyContacts.Status.OK) View.GONE else View.VISIBLE
+            val noticeShown = status != AbratelCompanyContacts.Status.OK
+            companyNotice?.visibility = if (noticeShown) View.VISIBLE else View.GONE
+            binding.abratelNoticeShown = noticeShown
             companyNoticeTitle?.setText(
                 if (status == AbratelCompanyContacts.Status.NOT_FOUND) {
                     R.string.abratel_company_contacts_not_found
