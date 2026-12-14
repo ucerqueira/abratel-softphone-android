@@ -69,6 +69,7 @@ class LinphoneUtils {
         const val RECORDING_FILE_NAME_HEADER = "call_recording_"
         const val RECORDING_FILE_NAME_URI_TIMESTAMP_SEPARATOR = "_on_"
         const val RECORDING_MKV_FILE_EXTENSION = ".mkv"
+        const val RECORDING_WAV_FILE_EXTENSION = ".wav" // Abratel
         const val RECORDING_SMFF_FILE_EXTENSION = ".smff"
 
         @AnyThread
@@ -677,11 +678,9 @@ class LinphoneUtils {
 
         @WorkerThread
         fun getRecordingFilePathForAddress(address: Address): String {
-            val extension = if (corePreferences.callRecordingUseSmffFormat) {
-                RECORDING_SMFF_FILE_EXTENSION
-            } else {
-                RECORDING_MKV_FILE_EXTENSION
-            }
+            // Abratel: the Abratel engine (slim SDK) has no MKV support: an ".mkv" recording came out unplayable
+            // (player stuck, "59:59"). Voice only, so calls are recorded as WAV, which it reads and writes natively.
+            val extension = RECORDING_WAV_FILE_EXTENSION
             Log.i("$TAG Using [$extension] file format for call recording")
             // Abratel: display without server (the file name is visible when a recording is shared)
             val uriForFileName = getDisplayableAddress(address).ifEmpty { address.asStringUriOnly() }

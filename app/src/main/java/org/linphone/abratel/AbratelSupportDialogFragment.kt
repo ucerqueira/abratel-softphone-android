@@ -53,6 +53,10 @@ class AbratelSupportDialogFragment : DialogFragment() {
         val error = view.findViewById<TextView>(R.id.abratel_support_error)
         inputLayout.counterMaxLength = AbratelSupportViewModel.MESSAGE_MAX_LENGTH
 
+        view.findViewById<View>(R.id.abratel_support_resend_config).setOnClickListener {
+            AbratelResendConfig.request(requireActivity())
+        }
+
         view.findViewById<View>(R.id.abratel_support_new_activation).setOnClickListener {
             AbratelPortal.open(requireActivity(), viewModel.activationUrl.value ?: AbratelPortal.PORTAL_URL)
         }

@@ -152,6 +152,7 @@ if [ -z "$PROV_URL" ]; then
   </section>
   <section name="abratel">
     <entry name="suporte_chave" overwrite="true">0000000000000000000000000000000000000000000000000000000000000000</entry>
+    <entry name="teste_reenviar_url" overwrite="true">http://10.0.2.2:8766/reenviar</entry>
   </section>
 </config>
 XML
@@ -651,6 +652,152 @@ if achados:
     reabre
     textos_da_tela tela52-ui.xml >/dev/null
     grep -q 'Permissions required' tela52-ui.xml 2>/dev/null && echo "::warning::o diálogo de permissões continuou com tudo concedido" || echo "PERMISSÕES: com tudo concedido o diálogo não aparece"
+
+    # ---------------------------------------------------------------------------------------------------------
+    # Build 64: gravações (WAV toca; arquivo inválido mostra erro em vez de 59:59), sem conversas, "Receber nova
+    # configuração por e-mail" (portal de MENTIRA do runner: o de verdade manda e-mail de verdade) e o diálogo
+    # "Set up the extension again" com os três botões tocados (o build 62 caía aqui num Xiaomi).
+    echo "== build 64"
+    cat > "$RUNNER_TEMP/reenviar-mock.py" <<'PY'
+import http.server, json
+class H(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        n = int(self.headers.get("Content-Length") or 0); corpo = json.loads(self.rfile.read(n) or b"{}")
+        ok = len(str(corpo.get("chave", ""))) == 64 and corpo.get("plataforma") == "android" and "email" not in corpo
+        r = json.dumps({"ok": True, "email": "u***@empresa-teste.com.br"} if ok else {"ok": False, "erro": "pedido inesperado"}).encode()
+        self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(r))); self.end_headers(); self.wfile.write(r)
+        print("reenviar:", "ok" if ok else "pedido inesperado", sorted(corpo.keys()), flush=True)
+    def log_message(self, *a): pass
+http.server.HTTPServer(("0.0.0.0", 8766), H).serve_forever()
+PY
+    python3 "$RUNNER_TEMP/reenviar-mock.py" > reenviar-mock.log 2>&1 &
+    MOCK=$!
+    sleep 2
+    # Gravações: uma WAV de 2 s (formato novo) e um .mkv inválido (como os do build 63, motor sem MKV)
+    python3 - "$RUNNER_TEMP/rec.wav" <<'PY'
+import math, struct, sys, wave
+w = wave.open(sys.argv[1], "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000)
+w.writeframes(b"".join(struct.pack("<h", int(8000 * math.sin(2 * math.pi * 440 * i / 8000))) for i in range(16000))); w.close()
+PY
+    head -c 4096 /dev/urandom > "$RUNNER_TEMP/rec.mkv"
+    PASTA=/sdcard/Android/data/$PKG/files/Recordings
+    adb shell mkdir -p $PASTA
+    adb push "$RUNNER_TEMP/rec.wav" "$PASTA/call_recording_10332_on_$(( $(date +%s) * 1000 )).wav" >/dev/null 2>&1 || echo "::warning::não deu para pôr a gravação WAV de teste"
+    adb push "$RUNNER_TEMP/rec.mkv" "$PASTA/call_recording_10331_on_$(( $(date +%s) * 1000 - 86400000 )).mkv" >/dev/null 2>&1 || echo "::warning::não deu para pôr a gravação MKV de teste"
+    reabre
+    abre_menu_lateral
+    if toca "Recordings"; then
+      sleep 3
+      foto tela53-gravacoes.png
+      echo "== lista de gravações"
+      textos_da_tela tela53-ui.xml
+      grep -q '59:59' tela53-ui.xml 2>/dev/null && echo "::warning::gravação com duração 59:59 na lista"
+      grep -q 'text="00:02"' tela53-ui.xml 2>/dev/null && echo "GRAVAÇÕES: a WAV mostra 00:02" || echo "::warning::a gravação WAV não mostrou 00:02"
+      grep -q 'text="--:--"' tela53-ui.xml 2>/dev/null && echo "GRAVAÇÕES: o arquivo inválido mostra --:--" || echo "::warning::o arquivo inválido não mostrou --:--"
+      if toca "10331"; then
+        sleep 2
+        toca_id play_pause_audio_playback; sleep 1
+        foto tela54-gravacao-invalida.png
+        textos_da_tela tela54-ui.xml >/dev/null
+        grep -q 'cannot be played' tela54-ui.xml 2>/dev/null && echo "GRAVAÇÕES: arquivo inválido avisa que não pode ser reproduzido" || echo "::warning::o player não avisou do arquivo inválido"
+        adb shell input keyevent KEYCODE_BACK; sleep 2
+      fi
+      if toca "10332"; then
+        sleep 2
+        toca_id play_pause_audio_playback; sleep 1
+        foto tela55-gravacao-wav.png
+        textos_da_tela tela55-ui.xml >/dev/null
+        grep -q 'cannot be played' tela55-ui.xml 2>/dev/null && echo "::warning::a WAV de teste não tocou" || echo "GRAVAÇÕES: a WAV abriu no player sem erro"
+        sleep 3
+        adb shell input keyevent KEYCODE_BACK; sleep 2
+      fi
+    fi
+    # Sem conversas: nenhuma aba nem tela de mensagens
+    reabre
+    textos_da_tela tela56-ui.xml >/dev/null
+    grep -q 'text="Conversations"\|text="Meetings"' tela56-ui.xml 2>/dev/null && echo "::warning::aba Conversations/Meetings na tela" || echo "CONVERSAS: nenhuma aba de conversas/reuniões"
+    adb logcat -c
+    adb shell am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT teste -p $PKG >/dev/null 2>&1
+    sleep 3
+    adb shell dumpsys activity activities | grep -E "ResumedActivity" | head -1
+    # Suporte: "Receive new setup by e-mail" (portal de mentira)
+    abre_menu_lateral
+    if toca "Support"; then
+      sleep 2; fecha_teclado
+      adb shell input swipe 160 520 160 150 300; sleep 2
+      if toca "Receive new setup by e-mail"; then
+        sleep 4
+        foto tela57-suporte-reenviar.png
+        textos_da_tela tela57-ui.xml >/dev/null
+        grep -q 'u\*\*\*@empresa-teste.com.br' tela57-ui.xml 2>/dev/null && echo "REENVIAR: Suporte mostra o e-mail mascarado da resposta" || echo "::warning::o Suporte não mostrou a resposta do reenviar"
+        toca "Close" || adb shell input keyevent KEYCODE_BACK
+      fi
+      toca "Cancel" || true
+      sleep 2
+    fi
+    # Detalhes da conta da Abratel: Reconectar e Receber nova configuração
+    abre_menu_lateral
+    if toca_id menu "Teste"; then
+      adb shell input swipe 160 520 160 120 300; sleep 3
+      foto tela58-conta-opcoes.png
+      textos_da_tela tela58-ui.xml >/dev/null
+      grep -q 'Receive new setup by e-mail' tela58-ui.xml 2>/dev/null && grep -q 'Reconnect extension' tela58-ui.xml 2>/dev/null \
+        && echo "CONTA: opções Reconnect extension e Receive new setup by e-mail" || echo "::warning::faltou opção nos detalhes da conta"
+      adb shell input keyevent KEYCODE_BACK; sleep 2
+    fi
+    # "Set up the extension again": a conta da Abratel passa a registrar num registrar de teste que recusa (o app
+    # não tem a senha) -> o diálogo aparece; os três botões são tocados, o app não pode cair
+    python3 .github/abratel-sip-teste.py 5063 1000 "SenhaQueOAppNaoTem63" sip-teste-recusa.log >/dev/null 2>&1 &
+    SIP_RECUSA=$!
+    cat > "$RUNNER_TEMP/abratel-conta/conta-recusa.xml" <<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<config xmlns="http://www.linphone.org/xsds/lpconfig.xsd">
+  <section name="proxy_0">
+    <entry name="reg_proxy" overwrite="true">&lt;sip:10.0.2.2:5063;transport=udp&gt;</entry>
+    <entry name="reg_sendregister" overwrite="true">1</entry>
+  </section>
+</config>
+XML
+    mv "$RUNNER_TEMP/abratel-conta/contatos-teste.json.off" "$RUNNER_TEMP/abratel-conta/contatos-teste.json" 2>/dev/null || true
+    python3 -m http.server 8765 --bind 0.0.0.0 --directory "$RUNNER_TEMP/abratel-conta" >/dev/null 2>&1 &
+    SERVIDOR=$!
+    sleep 2
+    adb shell am start -W -a android.intent.action.VIEW -d "linphone-config:http://10.0.2.2:8765/conta-recusa.xml" -p $PKG >/dev/null 2>&1 || true
+    dialogo_recusa() {
+      local i
+      for i in $(seq 1 12); do
+        sleep 3
+        textos_da_tela "$1" >/dev/null
+        grep -q 'Set up the extension again' "$1" 2>/dev/null && return 0
+      done
+      return 1
+    }
+    for botao in "Receive new setup by e-mail" "Generate new activation" "Open the portal"; do
+      if dialogo_recusa tela59-ui.xml; then
+        foto tela59-configure-de-novo.png
+        echo "== diálogo Set up the extension again"; grep -o 'text="[^"]*"' tela59-ui.xml | sort -u | head -12
+        toca "$botao" || echo "::warning::botão [$botao] não encontrado"
+        sleep 5
+        case "$botao" in
+          "Receive new setup by e-mail")
+            foto tela60-reenviar-resultado.png
+            textos_da_tela tela60-ui.xml >/dev/null
+            grep -q 'u\*\*\*@empresa-teste.com.br' tela60-ui.xml 2>/dev/null && echo "CONFIGURE DE NOVO: e-mail pedido, resposta mostrada" || echo "::warning::a resposta do reenviar não apareceu"
+            toca "Close" || true ;;
+          *)
+            foto "tela61-depois-de-$(echo "$botao" | tr ' A-Z' '-a-z').png"
+            echo "CONFIGURE DE NOVO: [$botao] tocado, na tela: $(adb shell dumpsys activity activities | grep -E 'ResumedActivity' | head -1 | grep -o '[a-z.]*/[A-Za-z.]*')" ;;
+        esac
+        reabre
+      else
+        echo "::warning::o diálogo Set up the extension again não apareceu (botão [$botao] não testado)"
+        break
+      fi
+    done
+    echo "== registrar que recusa (o que o app mandou)"; head -5 sip-teste-recusa.log 2>/dev/null
+    echo "== portal de mentira (reenviar)"; cat reenviar-mock.log
+    kill $SIP_RECUSA $MOCK $SERVIDOR 2>/dev/null || true; SERVIDOR=""
+    reabre
   else
     echo "::warning::a tela inicial não mostrou a aba Discar (conta fictícia não aplicada?)"
   fi

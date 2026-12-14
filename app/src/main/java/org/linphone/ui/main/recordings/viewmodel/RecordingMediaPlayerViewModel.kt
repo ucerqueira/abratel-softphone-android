@@ -155,9 +155,28 @@ class RecordingMediaPlayerViewModel
         }
 
         if (player.state == Player.State.Closed) {
-            player.open(recordingModel.filePath)
-            player.seek(0)
+            abratelOpen()
         }
+    }
+
+    // Abratel: opens the file, false (with a clear message) when it can't be played: invalid, unfinished or in a
+    // format this app can't read (MKV recordings of builds up to 63, whose engine has no MKV support)
+    @WorkerThread
+    private fun abratelOpen(): Boolean {
+        val result = try {
+            player.open(recordingModel.filePath)
+        } catch (e: Exception) {
+            -1
+        }
+        if (result != 0 || player.duration <= 0) {
+            Log.e("$TAG Abratel: recording can't be played, open result [$result], duration [${player.duration}]")
+            if (result == 0) player.close()
+            formattedDuration.postValue("--:--")
+            showRedToast(R.string.abratel_recording_unplayable, R.drawable.warning_circle)
+            return false
+        }
+        player.seek(0)
+        return true
     }
 
     @UiThread
@@ -202,8 +221,7 @@ class RecordingMediaPlayerViewModel
 
         Log.i("$TAG Starting player")
         if (player.state == Player.State.Closed) {
-            player.open(recordingModel.filePath)
-            player.seek(0)
+            if (!abratelOpen()) return
         }
 
         Log.i("$TAG Acquiring audio focus")
@@ -257,7 +275,7 @@ class RecordingMediaPlayerViewModel
         if (!::player.isInitialized) return
 
         if (player.state == Player.State.Closed) {
-            player.open(recordingModel.filePath)
+            if (!abratelOpen()) return
         }
 
         Log.i("$TAG Seeking player to position [$position]")

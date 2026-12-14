@@ -574,6 +574,23 @@
                         app:layout_constraintEnd_toEndOf="@id/action_abratel_reconnect"
                         app:layout_constraintTop_toBottomOf="@+id/action_abratel_reconnect"/>
 
+                    <!-- Abratel: the portal mails a new setup to the company's registered e-mail (Abratel account only) -->
+                    <androidx.appcompat.widget.AppCompatTextView
+                        style="@style/context_menu_action_label_style"
+                        android:id="@+id/action_abratel_resend_config"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:layout_marginEnd="16dp"
+                        android:background="@drawable/action_background_middle"
+                        android:text="@string/abratel_resend_config"
+                        android:drawableStart="@drawable/envelope_simple"
+                        android:visibility="@{viewModel.abratelManualAccount ? View.GONE : View.VISIBLE}"
+                        app:layout_constraintWidth_max="@dimen/section_max_width"
+                        app:layout_constraintTop_toBottomOf="@id/action_abratel_reconnect"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"/>
+
                     <androidx.appcompat.widget.AppCompatTextView
                         android:onClick="@{settingsClickListener}"
                         style="@style/context_menu_action_label_style"
@@ -587,7 +604,7 @@
                         android:drawableStart="@drawable/gear"
                         android:visibility="@{viewModel.hideAccountSettings ? View.GONE : View.VISIBLE}"
                         app:layout_constraintWidth_max="@dimen/section_max_width"
-                        app:layout_constraintTop_toBottomOf="@id/action_abratel_reconnect"
+                        app:layout_constraintTop_toBottomOf="@id/action_abratel_resend_config"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"/>
 

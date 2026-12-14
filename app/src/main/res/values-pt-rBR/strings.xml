@@ -1032,4 +1032,9 @@
     <string name="abratel_dialer_more_matches">%1$s (+%2$d)</string>
     <string name="abratel_dialer_type_letters">Digitar letras (buscar contatos)</string>
     <string name="abratel_dialer_type_numbers">Voltar ao teclado numérico</string>
+    <string name="abratel_resend_config">Receber nova configuração por e-mail</string>
+    <string name="abratel_resend_config_sent">Enviamos a nova configuração para %s (e-mail cadastrado da empresa). Abra o e-mail neste celular e toque em Configurar.</string>
+    <string name="abratel_resend_config_error">Não foi possível pedir a nova configuração agora. Tente de novo ou use o portal.</string>
+    <string name="abratel_resend_config_no_key">Este aparelho foi configurado antes desta opção. Gere uma nova ativação no portal.</string>
+    <string name="abratel_recording_unplayable">Esta gravação não pode ser reproduzida (arquivo inválido ou incompleto).</string>
 </resources>

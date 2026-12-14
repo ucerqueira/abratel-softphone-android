@@ -165,6 +165,7 @@ jobs:
           name: emulador
           path: |
             logcat*.txt
-            sip-teste.log
+            sip-teste*.log
+            reenviar-mock.log
             tela*.png
             tela*.xml

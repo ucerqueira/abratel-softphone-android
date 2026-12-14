@@ -13,7 +13,7 @@ import org.linphone.core.tools.Log
 // phone is in silent / vibrate mode. Never used during a call (the in-call numpad sends real DTMFs).
 object AbratelDialTones {
     private const val TAG = "[Abratel Dial Tones]"
-    private const val VOLUME = 80 // percent of the DTMF stream volume
+    private const val VOLUME = 100 // percent of the DTMF stream volume (80 was too low on real phones)
     private const val DURATION_MS = 150
 
     private var generator: ToneGenerator? = null

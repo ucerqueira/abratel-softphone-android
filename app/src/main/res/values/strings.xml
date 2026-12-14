@@ -1162,4 +1162,9 @@
     <string name="abratel_dialer_more_matches">%1$s (+%2$d)</string>
     <string name="abratel_dialer_type_letters">Type letters (search contacts)</string>
     <string name="abratel_dialer_type_numbers">Back to the keypad</string>
+    <string name="abratel_resend_config">Receive new setup by e-mail</string>
+    <string name="abratel_resend_config_sent">We sent the new setup to %s (registered e-mail of the company). Open the e-mail on this phone and tap Configurar.</string>
+    <string name="abratel_resend_config_error">Could not ask for the new setup right now. Try again or use the portal.</string>
+    <string name="abratel_resend_config_no_key">This phone was set up before this option existed. Generate a new activation in the portal.</string>
+    <string name="abratel_recording_unplayable">This recording cannot be played (invalid or incomplete file).</string>
 </resources>

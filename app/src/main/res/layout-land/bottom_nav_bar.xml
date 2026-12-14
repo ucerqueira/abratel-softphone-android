@@ -101,7 +101,7 @@
             android:drawableTint="@{viewModel.conversationsSelected ? @color/main1_500 : @color/main2_600, default=@color/main2_600}"
             android:background="@drawable/squircle_transparent_button_background"
             android:text="@string/bottom_navigation_conversations_label"
-            android:visibility="@{viewModel.hideConversations ? View.GONE : View.VISIBLE}"
+            android:visibility="gone"
             textFont="@{viewModel.conversationsSelected ? NotoSansFont.NotoSansBold : NotoSansFont.NotoSansRegular}"
             app:layout_constraintBottom_toTopOf="@id/meetings"
             app:layout_constraintStart_toStartOf="parent"
@@ -116,7 +116,7 @@
             android:layout_marginEnd="1dp"
             android:layout_marginTop="-12dp"
             android:text="@{String.valueOf(viewModel.unreadMessages), default=`100`}"
-            android:visibility="@{viewModel.unreadMessages > 0 &amp;&amp; !viewModel.hideConversations ? View.VISIBLE : View.GONE}"
+            android:visibility="gone"
             app:layout_constraintTop_toTopOf="@id/conversations"
             app:layout_constraintEnd_toEndOf="@id/conversations"/>
 
@@ -133,7 +133,7 @@
             android:drawableTint="@{viewModel.meetingsSelected ? @color/main1_500 : @color/main2_600, default=@color/main2_600}"
             android:background="@drawable/squircle_transparent_button_background"
             android:text="@string/bottom_navigation_meetings_label"
-            android:visibility="@{viewModel.hideMeetings ? View.GONE : View.VISIBLE}"
+            android:visibility="gone"
             textFont="@{viewModel.meetingsSelected ? NotoSansFont.NotoSansBold : NotoSansFont.NotoSansRegular}"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"

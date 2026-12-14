@@ -113,6 +113,11 @@ class AccountProfileFragment : GenericMainFragment() {
         super.onViewCreated(view, savedInstanceState)
 
         binding.lifecycleOwner = viewLifecycleOwner
+
+        // Abratel: new setup by e-mail (company's registered e-mail, chosen by the portal)
+        binding.actionAbratelResendConfig.setOnClickListener {
+            org.linphone.abratel.AbratelResendConfig.request(requireActivity())
+        }
         binding.viewModel = viewModel
         observeToastEvents(viewModel)
 

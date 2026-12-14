@@ -21,6 +21,7 @@ object AbratelPortal {
     private const val ACTIVATION_URL_FORMAT = "$PORTAL_URL#ramais/%s/app-celular"
 
     const val SUPPORT_URL = "https://portal.abratel.com.br/app/suporte"
+    const val RESEND_URL = "https://portal.abratel.com.br/app/reenviar"
     const val VERSION_URL = "https://portal.abratel.com.br/app/softphone-versao.json"
 
     private val EXTENSION_REGEX = Regex("^[A-Za-z0-9*+.-]{1,32}$")

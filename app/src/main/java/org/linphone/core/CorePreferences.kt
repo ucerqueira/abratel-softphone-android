@@ -403,7 +403,7 @@ class CorePreferences
 
     @get:AnyThread
     val disableChat: Boolean
-        get() = config.getBool("ui", "disable_chat_feature", false)
+        get() = true // Abratel: voice only, no conversations/chat anywhere (was "ui" disable_chat_feature)
 
     @get:AnyThread
     val disableMeetings: Boolean

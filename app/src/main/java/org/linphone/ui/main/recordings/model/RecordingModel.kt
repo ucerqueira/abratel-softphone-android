@@ -126,14 +126,29 @@ class RecordingModel
             dateTime = ""
         }
 
+        // Abratel: a file the player can't open (or with no length) has no duration: "--:--" instead of the
+        // "59:59" that formatting -1 gave; the player is always closed again (it was left open before)
         val audioPlayer = coreContext.core.createLocalPlayer(null, null, null)
+        var length = 0
         if (audioPlayer != null) {
-            audioPlayer.open(filePath)
-            duration = audioPlayer.duration
-            formattedDuration = SimpleDateFormat("mm:ss", Locale.getDefault()).format(duration)
+            try {
+                if (audioPlayer.open(filePath) == 0) length = audioPlayer.duration
+            } catch (e: Exception) {
+                Log.e("$TAG Abratel: can't read recording [$fileName]: $e")
+            } finally {
+                try {
+                    audioPlayer.close()
+                } catch (_: Exception) {
+                }
+            }
+        }
+        if (length > 0) {
+            duration = length
+            formattedDuration = SimpleDateFormat("mm:ss", Locale.getDefault()).format(length)
         } else {
+            Log.w("$TAG Abratel: recording [$fileName] can't be played (invalid or unfinished file)")
             duration = 0
-            formattedDuration = "??:??"
+            formattedDuration = "--:--"
         }
     }
 

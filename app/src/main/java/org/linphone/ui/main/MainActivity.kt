@@ -444,6 +444,26 @@ class MainActivity : GenericActivity() {
     override fun onPostCreate(savedInstanceState: Bundle?) {
         super.onPostCreate(savedInstanceState)
 
+        // Abratel: no chat: should anything ever navigate to the conversations screen, go back to Dial at once
+        try {
+            findNavController().addOnDestinationChangedListener { controller, destination, _ ->
+                if (destination.id == R.id.conversationsListFragment) {
+                    Log.w("$TAG Abratel: chat removed, leaving conversations screen")
+                    val options = NavOptions.Builder().setPopUpTo(R.id.main_nav_graph, true).setLaunchSingleTop(true).build()
+                    binding.root.post {
+                        try {
+                            controller.navigate(R.id.abratelDialerFragment, null, options)
+                        } catch (e: Exception) {
+                            Log.e("$TAG Abratel: can't leave conversations screen: $e")
+                        }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.e("$TAG Abratel: can't watch navigation: $e")
+        }
+
+
         goToLatestVisitedFragment()
 
         // We don't want that intent to be handled upon rotation
@@ -814,11 +834,9 @@ class MainActivity : GenericActivity() {
 
         val action = intent.action ?: return
         when (action) {
-            Intent.ACTION_SEND -> {
-                handleSendIntent(intent, false)
-            }
-            Intent.ACTION_SEND_MULTIPLE -> {
-                handleSendIntent(intent, true)
+            // Abratel: no chat, nothing can be shared into the app (filters also removed from the manifest)
+            Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE -> {
+                Log.w("$TAG Abratel: chat removed, ignoring share intent")
             }
             Intent.ACTION_VIEW -> {
                 val uri = intent.data?.toString() ?: ""
@@ -832,11 +850,7 @@ class MainActivity : GenericActivity() {
                 handleCallIntent(intent)
             }
             Intent.ACTION_VIEW_LOCUS -> {
-                val locus = Compatibility.extractLocusIdFromIntent(intent)
-                if (locus != null) {
-                    Log.i("$TAG Found chat room locus intent extra: $locus")
-                    handleLocusOrShortcut(locus)
-                }
+                Log.w("$TAG Abratel: chat removed, ignoring conversation locus intent")
             }
             else -> {
                 handleMainIntent(intent)
@@ -853,6 +867,11 @@ class MainActivity : GenericActivity() {
     }
 
     private fun handleMainIntent(intent: Intent) {
+        // Abratel: no chat, a [Chat] extra (old notification / shortcut) never opens conversations
+        if (intent.hasExtra(ARGUMENTS_CHAT)) {
+            Log.w("$TAG Abratel: chat removed, ignoring [Chat] extra")
+            return
+        }
         coreContext.postOnCoreThread { core ->
             if (intent.hasExtra(ARGUMENTS_CHAT)) {
                 Log.i("$TAG Intent has [Chat] extra")
@@ -1067,37 +1086,57 @@ class MainActivity : GenericActivity() {
     }
 
     private fun showAuthenticationRequestedDialog(identity: String) {
+        if (isFinishing || isDestroyed) return
         currentlyDisplayedAuthDialog?.dismiss()
 
         // Abratel: nobody types the extension password (it is random and delivered by the portal), so instead
-        // of asking for it we explain how to configure the extension again. Plain Material dialog with its own
-        // buttons: "Generate a new activation" opens the portal right at the app activation of this extension,
-        // "Open the portal" opens the portal home. Both only open a web page (AbratelPortal.open), nothing else.
+        // of asking for it we explain how to configure the extension again, with three ways out:
+        // - "Receber nova configuração por e-mail": the portal mails a new setup to the company's registered e-mail;
+        // - "Gerar nova ativação": portal opened right at the app activation of this extension;
+        // - "Abrir o portal": portal home.
+        // Build 62 crashed here on a real phone: every action is now guarded (no browser, activity finishing...).
         val username = identity.substringAfter("sip:").substringBefore("@")
         val label = AppUtils.getFormattedString(
             R.string.account_settings_dialog_invalid_password_message,
             LinphoneUtils.abratelExtensionOnly(username)
         )
         val activationUrl = AbratelPortal.activationUrl(AbratelPortal.extensionFromUsername(username))
-        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.account_settings_dialog_invalid_password_title)
-            .setMessage(label)
-            .setPositiveButton(R.string.abratel_new_activation) { _, _ ->
-                Log.i("$TAG Abratel: opening the portal at the app activation of the extension")
-                AbratelPortal.open(this, activationUrl)
-            }
-            .setNegativeButton(R.string.abratel_reconfigure_open_portal) { _, _ ->
-                Log.i("$TAG Abratel: opening the customer portal")
-                AbratelPortal.open(this, AbratelPortal.PORTAL_URL)
-            }
-            .setNeutralButton(R.string.abratel_support_close, null)
-            .create()
-
         try {
+            val builder = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            val view = layoutInflater.inflate(R.layout.abratel_reconfigure_dialog, null)
+            view.findViewById<android.widget.TextView>(R.id.abratel_reconfigure_message).text = label
+            val dialog = builder
+                .setTitle(R.string.account_settings_dialog_invalid_password_title)
+                .setView(view)
+                .setNegativeButton(R.string.abratel_support_close, null)
+                .create()
+            view.findViewById<android.view.View>(R.id.abratel_reconfigure_email).setOnClickListener {
+                Log.i("$TAG Abratel: asking the portal for a new setup e-mail")
+                abratelSafely { org.linphone.abratel.AbratelResendConfig.request(this) }
+                dialog.dismiss()
+            }
+            view.findViewById<android.view.View>(R.id.abratel_reconfigure_activation).setOnClickListener {
+                Log.i("$TAG Abratel: opening the portal at the app activation of the extension")
+                abratelSafely { AbratelPortal.open(this, activationUrl) }
+                dialog.dismiss()
+            }
+            view.findViewById<android.view.View>(R.id.abratel_reconfigure_portal).setOnClickListener {
+                Log.i("$TAG Abratel: opening the customer portal")
+                abratelSafely { AbratelPortal.open(this, AbratelPortal.PORTAL_URL) }
+                dialog.dismiss()
+            }
             dialog.show()
             currentlyDisplayedAuthDialog = dialog
-        } catch (e: WindowManager.BadTokenException) {
+        } catch (e: Exception) {
             Log.e("$TAG Failed to show authentication dialog: $e")
+        }
+    }
+
+    private fun abratelSafely(action: () -> Unit) {
+        try {
+            if (!isFinishing && !isDestroyed) action()
+        } catch (e: Exception) {
+            Log.e("$TAG Abratel: action failed: $e")
         }
     }
 

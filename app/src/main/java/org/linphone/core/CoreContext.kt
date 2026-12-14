@@ -807,6 +807,19 @@ class CoreContext
         // Abratel: push notifications (Firebase) for accounts registered on the Abratel PBX
         abratelEnablePushNotifications()
 
+        // Abratel: no chat at all: the SDK refuses incoming messages (so no message notification can ever show
+        // up) and the conversation shortcuts left by older builds are removed
+        try {
+            core.disableChat(org.linphone.core.Reason.NotAcceptable)
+        } catch (e: Exception) {
+            Log.e("$TAG Abratel: can't disable chat: $e")
+        }
+        try {
+            androidx.core.content.pm.ShortcutManagerCompat.removeAllDynamicShortcuts(context)
+        } catch (e: Exception) {
+            Log.e("$TAG Abratel: can't remove conversation shortcuts: $e")
+        }
+
         // Abratel: never check for updates against linphone.org (phones that installed over an older
         // build still have that URL in their configuration), our own notice is AbratelUpdateChecker
         if (corePreferences.checkForUpdateServerUrl.contains("linphone.org", ignoreCase = true)) {
