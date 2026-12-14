@@ -59,6 +59,15 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
+            <!-- Abratel: the portal mails a new setup to the company's registered e-mail -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/abratel_support_resend_config"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="@string/abratel_resend_config" />
+
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/abratel_support_subject_layout"
                 android:layout_width="match_parent"
@@ -158,14 +167,6 @@
                 android:text="@string/abratel_support_send_config"
                 app:buttonTint="?attr/color_main1_500" />
 
-            <!-- Abratel: the portal mails a new setup to the company's registered e-mail -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/abratel_support_resend_config"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/abratel_resend_config" />
 
         </LinearLayout>
 

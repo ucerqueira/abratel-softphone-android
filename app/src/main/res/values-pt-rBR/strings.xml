@@ -365,7 +365,7 @@
     <string name="account_settings_replace_plus_by_00_title">Substituir + por 00 ao formatar números de telefone</string>
     <string name="account_settings_update_password_title">Atualizar senha</string>
     <string name="account_settings_dialog_invalid_password_title">Configure o ramal de novo</string>
-    <string name="account_settings_dialog_invalid_password_message">O acesso do ramal %s neste aparelho foi renovado e a configuração antiga deixou de valer.\n\nPara voltar a usar, escolha um caminho:\n\n1. Abra o e-mail de configuração mais recente e toque em “Configurar o ramal”.\n\n2. No Portal do Cliente, vá em Ramais › Mais opções › Usar no celular e gere um QR code novo.\n\nNão é preciso digitar senha. Em caso de dúvida, fale com o suporte da Abratel.</string>
+    <string name="account_settings_dialog_invalid_password_message">O acesso do ramal %s neste aparelho foi renovado e a configuração antiga deixou de valer. Escolha como configurar de novo (não é preciso digitar senha):</string>
     <string name="account_settings_dialog_invalid_password_hint">Senha</string>
     <string name="contact_details_phone_number_copied_to_clipboard_toast">Número copiado para a área de transferência</string>
     <string name="contact_dialog_increase_trust_level_title">Aumentar nível de confiança</string>

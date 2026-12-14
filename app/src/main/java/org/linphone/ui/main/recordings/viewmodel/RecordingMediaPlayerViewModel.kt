@@ -61,6 +61,9 @@ class RecordingMediaPlayerViewModel
 
     val formattedDuration = MutableLiveData<String>()
 
+    // Abratel: the file can't be played (message shown in the player)
+    val abratelUnplayable = MutableLiveData(false)
+
     val duration = MutableLiveData<Int>()
 
     val displayName = MutableLiveData<String>()
@@ -172,6 +175,7 @@ class RecordingMediaPlayerViewModel
             Log.e("$TAG Abratel: recording can't be played, open result [$result], duration [${player.duration}]")
             if (result == 0) player.close()
             formattedDuration.postValue("--:--")
+            abratelUnplayable.postValue(true)
             showRedToast(R.string.abratel_recording_unplayable, R.drawable.warning_circle)
             return false
         }

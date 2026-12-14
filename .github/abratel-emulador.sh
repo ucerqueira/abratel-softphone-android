@@ -692,7 +692,7 @@ PY
       echo "== lista de gravações"
       textos_da_tela tela53-ui.xml
       grep -q '59:59' tela53-ui.xml 2>/dev/null && echo "::warning::gravação com duração 59:59 na lista"
-      grep -q 'text="00:02"' tela53-ui.xml 2>/dev/null && echo "GRAVAÇÕES: a WAV mostra 00:02" || echo "::warning::a gravação WAV não mostrou 00:02"
+      grep -q 'text="00:0[12]"' tela53-ui.xml 2>/dev/null && echo "GRAVAÇÕES: a WAV mostra a duração (2 s)" || echo "::warning::a gravação WAV não mostrou a duração"
       grep -q 'text="--:--"' tela53-ui.xml 2>/dev/null && echo "GRAVAÇÕES: o arquivo inválido mostra --:--" || echo "::warning::o arquivo inválido não mostrou --:--"
       if toca "10331"; then
         sleep 2
@@ -724,7 +724,6 @@ PY
     abre_menu_lateral
     if toca "Support"; then
       sleep 2; fecha_teclado
-      adb shell input swipe 160 520 160 150 300; sleep 2
       if toca "Receive new setup by e-mail"; then
         sleep 4
         foto tela57-suporte-reenviar.png

@@ -50,6 +50,24 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:tint="@color/bc_white" />
 
+        <!-- Abratel: clear message when the file can't be played (instead of a player stuck at 59:59) -->
+        <androidx.appcompat.widget.AppCompatTextView
+            style="@style/default_text_style_600"
+            android:id="@+id/abratel_recording_error"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
+            android:gravity="center"
+            android:text="@string/abratel_recording_unplayable"
+            android:textSize="15sp"
+            android:textColor="@color/bc_white"
+            android:visibility="@{viewModel.abratelUnplayable ? View.VISIBLE : View.GONE, default=gone}"
+            app:layout_constraintTop_toBottomOf="@id/audio_file_icon"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent" />
+
         <ImageView
             android:id="@+id/play_pause_audio_playback"
             android:onClick="@{() -> viewModel.togglePlayPause()}"

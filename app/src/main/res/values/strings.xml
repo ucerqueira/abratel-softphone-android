@@ -456,7 +456,7 @@
     <string name="account_settings_update_password_title">Update password</string>
 
     <string name="account_settings_dialog_invalid_password_title">Set up the extension again</string>
-    <string name="account_settings_dialog_invalid_password_message">Access for extension %s on this device was renewed and the previous setup is no longer valid.\n\nTo use it again, choose one:\n\n1. Open the most recent setup e-mail and tap “Configurar o ramal”.\n\n2. In the Customer Portal, go to Ramais › Mais opções › Usar no celular and generate a new QR code.\n\nNo password needs to be typed. If in doubt, contact Abratel support.</string>
+    <string name="account_settings_dialog_invalid_password_message">Access for extension %s on this device was renewed and the previous setup is no longer valid. Choose how to set it up again (no password needs to be typed):</string>
     <string name="account_settings_dialog_invalid_password_hint">Password</string>
     <string name="account_failed_to_find_identity_toast">Failed to find matching account!</string>
 
