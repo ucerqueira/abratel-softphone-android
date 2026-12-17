@@ -319,6 +319,8 @@ class CoreContext
             }
 
             if (status == ConfiguringState.Successful) {
+                // Abratel: same extension scanned again into another slot → keep only the newest copy
+                LinphoneUtils.abratelRemoveDuplicatedAccounts(core)
                 val accounts = core.accountList
                 if (core.defaultAccount == null && accounts.isNotEmpty()) {
                     val firstAccount = accounts.firstOrNull()

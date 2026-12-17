@@ -1076,7 +1076,7 @@ class MainActivity : GenericActivity() {
         }
 
         coreContext.postOnCoreThread { core ->
-            core.provisioningUri = url
+            core.provisioningUri = LinphoneUtils.abratelSlotUrl(core, url)
             Log.w("$TAG Remote provisioning URL set to [$url], restarting Core now")
             core.stop()
             Log.i("$TAG Core has been stopped, let's restart it")

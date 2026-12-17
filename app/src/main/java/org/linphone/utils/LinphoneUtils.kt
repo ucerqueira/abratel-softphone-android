@@ -81,6 +81,33 @@ class LinphoneUtils {
         }
 
         @AnyThread
+        // Abratel: the portal writes the account into "proxy_<slot>"; without a slot it uses 0 and REPLACES the
+        // first account. When the app already has accounts, ask for the next free position so a scanned QR code
+        // ADDS a line instead of overwriting the existing one.
+        @WorkerThread
+        fun abratelSlotUrl(core: Core, url: String): String {
+            if (!url.contains("/app/sp/")) return url
+            val n = core.accountList.size
+            if (n <= 0 || n > 9 || url.contains("slot=")) return url
+            return url + (if (url.contains("?")) "&" else "?") + "slot=$n"
+        }
+
+        // Abratel: after a provisioning, the same SIP identity may exist twice (same extension scanned again into a
+        // new slot). Keep the newest one (last in the list) and remove the older copies.
+        @WorkerThread
+        fun abratelRemoveDuplicatedAccounts(core: Core) {
+            val seen = HashSet<String>()
+            for (account in core.accountList.reversed()) {
+                val id = account.params.identityAddress?.asStringUriOnly() ?: continue
+                if (!seen.add(id)) {
+                    if (core.defaultAccount == account) core.defaultAccount = null
+                    val auth = account.findAuthInfo()
+                    core.removeAccount(account)
+                    if (auth != null && core.accountList.none { it.params.identityAddress?.asStringUriOnly() == id }) core.removeAuthInfo(auth)
+                }
+            }
+        }
+
         fun getRemoteProvisioningUrlFromUri(uri: String): String? {
             val linphoneScheme = "linphone-config:"
             return if (uri.startsWith(linphoneScheme)) {

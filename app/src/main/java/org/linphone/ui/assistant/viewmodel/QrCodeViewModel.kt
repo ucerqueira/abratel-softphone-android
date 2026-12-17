@@ -121,7 +121,7 @@ class QrCodeViewModel
                 core.nativePreviewWindowId = null
                 core.isVideoPreviewEnabled = false
                 core.isQrcodeVideoPreviewEnabled = false
-                core.provisioningUri = url
+                core.provisioningUri = LinphoneUtils.abratelSlotUrl(core, url)
 
                 coreContext.postOnCoreThread { core ->
                     Log.i("$TAG Stopping Core")
