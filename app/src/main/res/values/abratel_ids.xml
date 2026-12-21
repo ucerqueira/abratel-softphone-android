@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Abratel 66: name field of the account rename dialog (AbratelAccountDialogs), found by the emulator test -->
+    <item name="abratel_account_rename_input" type="id" />
+</resources>

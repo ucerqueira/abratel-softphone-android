@@ -46,7 +46,9 @@ class AccountModel
     @WorkerThread
     constructor(
     val account: Account,
-    private val onMenuClicked: ((model: AccountModel) -> Unit)? = null
+    private val onMenuClicked: ((model: AccountModel) -> Unit)? = null,
+    // Abratel 66: tapping the account (side menu) also opens its rename / delete dialog
+    private val abratelOnClicked: ((model: AccountModel) -> Unit)? = null
 ) : AbstractAvatarModel() {
     companion object {
         private const val TAG = "[Account Model]"
@@ -172,6 +174,13 @@ class AccountModel
         isDefault.value = true
     }
 
+    // Abratel 66: tap on the account = it becomes the account of the calls and its name can be changed
+    @UiThread
+    fun abratelClicked() {
+        setAsDefault()
+        abratelOnClicked?.invoke(this)
+    }
+
     @UiThread
     fun openMenu() {
         onMenuClicked?.invoke(this)
@@ -268,6 +277,12 @@ class AccountModel
             else -> "$state"
         }
         registrationStateSummary.postValue(summary)
+    }
+
+    // Abratel 66: after the account was renamed (an account that doesn't register gets no state change)
+    @WorkerThread
+    fun abratelRefresh() {
+        update()
     }
 
     @WorkerThread

@@ -69,6 +69,11 @@ class DrawerMenuViewModel
         MutableLiveData()
     }
 
+    // Abratel 66: the account tapped in the side menu (rename / delete dialog)
+    val abratelRenameAccountEvent: MutableLiveData<Event<AccountModel>> by lazy {
+        MutableLiveData()
+    }
+
     val defaultAccountChangedEvent: MutableLiveData<Event<String>> by lazy {
         MutableLiveData()
     }
@@ -194,10 +199,17 @@ class DrawerMenuViewModel
 
         val list = arrayListOf<AccountModel>()
         for (account in coreContext.core.accountList) {
-            val model = AccountModel(account) { model ->
-                // onClicked
-                openAccountProfileEvent.postValue(Event(model))
-            }
+            val model = AccountModel(
+                account,
+                { model ->
+                    // onClicked
+                    openAccountProfileEvent.postValue(Event(model))
+                },
+                { model ->
+                    // Abratel 66: rename / delete dialog
+                    abratelRenameAccountEvent.value = Event(model)
+                }
+            )
             list.add(model)
 
             if (account == coreContext.core.defaultAccount) {
