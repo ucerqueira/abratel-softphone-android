@@ -18,7 +18,7 @@
         android:elevation="16dp"
         android:background="?attr/color_background_contrast_in_dark_mode">
 
-        <!-- Abratel: "Dial" tab first (keypad only), then Contacts and History (the calls tab, with the missed calls badge) -->
+        <!-- Abratel: "Dial" tab first (keypad only), then Contacts, History (the calls tab, with the missed calls badge) and Recordings -->
         <androidx.appcompat.widget.AppCompatTextView
             style="@style/bottom_nav_bar_label_style"
             android:id="@+id/dial"
@@ -72,8 +72,28 @@
             android:text="@string/bottom_navigation_calls_label"
             textFont="@{viewModel.callsSelected ? NotoSansFont.NotoSansBold : NotoSansFont.NotoSansRegular}"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toStartOf="@id/conversations"
+            app:layout_constraintEnd_toStartOf="@id/abratel_recordings"
             app:layout_constraintStart_toEndOf="@id/contacts"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- Abratel 66: "Recordings" tab, next to History -->
+        <androidx.appcompat.widget.AppCompatTextView
+            style="@style/bottom_nav_bar_label_style"
+            android:id="@+id/abratel_recordings"
+            android:onClick="@{() -> viewModel.abratelNavigateToRecordings()}"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:paddingTop="9dp"
+            android:paddingBottom="8dp"
+            android:drawableTop="@drawable/record_fill"
+            android:background="@drawable/squircle_transparent_button_background"
+            android:drawablePadding="4dp"
+            android:drawableTint="@{viewModel.abratelRecordingsSelected ? @color/main1_500 : @color/main2_600, default=@color/main2_600}"
+            android:text="@string/abratel_bottom_navigation_recordings_label"
+            textFont="@{viewModel.abratelRecordingsSelected ? NotoSansFont.NotoSansBold : NotoSansFont.NotoSansRegular}"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/conversations"
+            app:layout_constraintStart_toEndOf="@id/calls"
             app:layout_constraintTop_toTopOf="parent" />
 
         <androidx.appcompat.widget.AppCompatTextView
@@ -106,7 +126,7 @@
             textFont="@{viewModel.conversationsSelected ? NotoSansFont.NotoSansBold : NotoSansFont.NotoSansRegular}"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/meetings"
-            app:layout_constraintStart_toEndOf="@id/calls"
+            app:layout_constraintStart_toEndOf="@id/abratel_recordings"
             app:layout_constraintTop_toTopOf="parent" />
 
         <androidx.appcompat.widget.AppCompatTextView

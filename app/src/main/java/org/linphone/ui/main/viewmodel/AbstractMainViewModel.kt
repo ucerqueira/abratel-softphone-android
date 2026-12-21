@@ -63,6 +63,9 @@ open class AbstractMainViewModel
     // Abratel: "Dial" tab (keypad only), first entry of the bottom navigation
     val abratelDialSelected = MutableLiveData<Boolean>()
 
+    // Abratel 66: "Recordings" tab
+    val abratelRecordingsSelected = MutableLiveData<Boolean>()
+
     val hideConversations = MutableLiveData<Boolean>()
 
     val hideMeetings = MutableLiveData<Boolean>()
@@ -100,6 +103,10 @@ open class AbstractMainViewModel
     }
 
     val abratelNavigateToDialEvent: MutableLiveData<Event<Boolean>> by lazy {
+        MutableLiveData()
+    }
+
+    val abratelNavigateToRecordingsEvent: MutableLiveData<Event<Boolean>> by lazy {
         MutableLiveData()
     }
 
@@ -271,6 +278,11 @@ open class AbstractMainViewModel
     @UiThread
     fun abratelNavigateToDial() {
         abratelNavigateToDialEvent.value = Event(true)
+    }
+
+    @UiThread
+    fun abratelNavigateToRecordings() {
+        abratelNavigateToRecordingsEvent.value = Event(true)
     }
 
     @UiThread

@@ -78,7 +78,7 @@ class RecordingModel
                 Log.e("$TAG Failed to parse legacy timestamp [$parsedDate]")
             }
             timestamp = parsedTimestamp
-        } else if (fileName.length > LinphoneUtils.RECORDING_FILE_NAME_HEADER.length) {
+        } else if (fileName.startsWith(LinphoneUtils.RECORDING_FILE_NAME_HEADER) && fileName.contains(LinphoneUtils.RECORDING_FILE_NAME_URI_TIMESTAMP_SEPARATOR) && fileName.contains(".")) { // Abratel 66: other names (dd-mm-aaaa_HHhMM_destino.wav) are not parsed here
             val withoutHeader = fileName.substring(LinphoneUtils.RECORDING_FILE_NAME_HEADER.length)
             val indexOfSeparator = withoutHeader.indexOf(
                 LinphoneUtils.RECORDING_FILE_NAME_URI_TIMESTAMP_SEPARATOR

@@ -703,16 +703,28 @@ class LinphoneUtils {
             return !oneToOne && conference
         }
 
+        // Abratel 66: names already handed out in this run (the file only exists once the recording starts)
+        private val abratelGivenRecordingPaths = HashSet<String>()
+
         @WorkerThread
         fun getRecordingFilePathForAddress(address: Address): String {
-            // Abratel: the Abratel engine (slim SDK) has no MKV support: an ".mkv" recording came out unplayable
-            // (player stuck, "59:59"). Voice only, so calls are recorded as WAV, which it reads and writes natively.
-            val extension = RECORDING_WAV_FILE_EXTENSION
-            Log.i("$TAG Using [$extension] file format for call recording")
-            // Abratel: display without server (the file name is visible when a recording is shared)
-            val uriForFileName = getDisplayableAddress(address).ifEmpty { address.asStringUriOnly() }
-            val fileName = "${RECORDING_FILE_NAME_HEADER}${uriForFileName}${RECORDING_FILE_NAME_URI_TIMESTAMP_SEPARATOR}${System.currentTimeMillis()}$extension"
-            return FileUtils.getFileStoragePath(fileName, isRecording = true).absolutePath
+            // Abratel: the Abratel engine (slim SDK) has no MKV support: calls are recorded as WAV, which it reads
+            // and writes natively. Abratel 66: same name as the Windows app, "dd-mm-aaaa_HHhMM_<destino>.wav"
+            // (" (2)", " (3)"... when there are several in the same minute), the other side only (never the server)
+            var destination = address.username.orEmpty().ifEmpty { getDisplayableAddress(address) }
+            destination = destination.replace('*', '_').replace(Regex("[<>:\"/\\\\|?\\x00-\\x1f@]"), "").trim().take(40)
+            if (destination.isEmpty()) destination = "chamada"
+            val base = java.text.SimpleDateFormat("dd-MM-yyyy_HH'h'mm", java.util.Locale.US).format(java.util.Date()) +
+                "_" + destination
+            var file = FileUtils.getFileStoragePath("$base$RECORDING_WAV_FILE_EXTENSION", isRecording = true, overrideExisting = true)
+            var i = 2
+            while ((file.exists() || abratelGivenRecordingPaths.contains(file.absolutePath)) && i < 1000) {
+                file = FileUtils.getFileStoragePath("$base ($i)$RECORDING_WAV_FILE_EXTENSION", isRecording = true, overrideExisting = true)
+                i++
+            }
+            abratelGivenRecordingPaths.add(file.absolutePath)
+            Log.i("$TAG Using [${file.name}] for call recording")
+            return file.absolutePath
         }
 
         @WorkerThread

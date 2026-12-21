@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Abratel 66: "Recordings" tab, a top-level screen like Dial/Contacts/History (same top bar and bottom navigation):
+     list of the call recordings (newest first) and, once one is tapped, the player at the bottom: play/pause,
+     progress (drag to seek), time and speed 1x / 1,5x / 2x / 2,5x. Long press = share / delete. -->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:bind="http://schemas.android.com/tools">
+
+    <data>
+        <variable
+            name="viewModel"
+            type="org.linphone.ui.main.recordings.AbratelRecordingsViewModel" />
+    </data>
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="?attr/color_main1_500">
+
+        <include
+            android:id="@+id/top_bar"
+            layout="@layout/main_activity_top_bar"
+            bind:viewModel="@{viewModel}"
+            bind:abratelHideSearch="@{true}"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/top_bar_height"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"/>
+
+        <View
+            android:id="@+id/recordings_background"
+            android:background="@drawable/shape_squircle_white_r20_top_background"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="@dimen/top_bar_height"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toTopOf="@id/bottom_nav_bar" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/abratel_recordings_list"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="8dp"
+            android:clipToPadding="false"
+            app:layout_constraintTop_toTopOf="@id/recordings_background"
+            app:layout_constraintBottom_toTopOf="@id/abratel_player"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent" />
+
+        <TextView
+            android:id="@+id/abratel_recordings_empty"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/noto_sans"
+            android:textSize="16sp"
+            android:textColor="?attr/color_main2_600"
+            android:text="@string/abratel_recordings_empty"
+            android:visibility="gone"
+            app:layout_constraintTop_toTopOf="@id/recordings_background"
+            app:layout_constraintBottom_toTopOf="@id/abratel_player"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent" />
+
+        <LinearLayout
+            android:id="@+id/abratel_player"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:background="?attr/color_main2_100"
+            android:visibility="gone"
+            app:layout_constraintBottom_toTopOf="@id/bottom_nav_bar"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent">
+
+            <TextView
+                android:id="@+id/abratel_player_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/noto_sans_bold"
+                android:textSize="15sp"
+                android:textColor="?attr/color_main2_800"
+                android:maxLines="1"
+                android:ellipsize="end" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <ImageView
+                    android:id="@+id/abratel_player_play_pause"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:padding="12dp"
+                    android:background="@drawable/abratel_round_main1_background"
+                    android:src="@drawable/play"
+                    android:contentDescription="@string/abratel_recording_play"
+                    app:tint="@color/bc_white" />
+
+                <SeekBar
+                    android:id="@+id/abratel_player_seek"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="4dp"
+                    android:progressTint="?attr/color_main1_500"
+                    android:thumbTint="?attr/color_main1_500" />
+
+                <TextView
+                    android:id="@+id/abratel_player_time"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/noto_sans"
+                    android:textSize="13sp"
+                    android:textColor="?attr/color_main2_700" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/abratel_player_speeds"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal"
+                android:gravity="center" />
+
+            <TextView
+                android:id="@+id/abratel_player_error"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="@font/noto_sans"
+                android:textSize="13sp"
+                android:textColor="?attr/color_danger_500"
+                android:text="@string/abratel_recording_unplayable"
+                android:visibility="gone" />
+
+        </LinearLayout>
+
+        <include
+            android:id="@+id/bottom_nav_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            layout="@layout/bottom_nav_bar"
+            bind:viewModel="@{viewModel}"
+            app:layout_constraintBottom_toBottomOf="parent" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+</layout>

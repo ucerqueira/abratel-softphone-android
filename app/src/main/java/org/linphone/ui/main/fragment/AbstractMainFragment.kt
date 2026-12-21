@@ -152,6 +152,16 @@ abstract class AbstractMainFragment : GenericMainFragment() {
             }
         }
 
+        // Abratel 66: "Recordings" tab
+        viewModel.abratelNavigateToRecordingsEvent.observe(viewLifecycleOwner) {
+            it.consume {
+                if (currentFragmentId != R.id.abratelRecordingsFragment) {
+                    Log.i("$TAG Navigating to recordings")
+                    abratelGoToTopLevelFragment(R.id.abratelRecordingsFragment)
+                }
+            }
+        }
+
         viewModel.navigateToContactsEvent.observe(viewLifecycleOwner) {
             it.consume {
                 if (currentFragmentId != R.id.contactsListFragment) {
@@ -196,6 +206,7 @@ abstract class AbstractMainFragment : GenericMainFragment() {
             viewModel.conversationsSelected.value = it == R.id.conversationsListFragment
             viewModel.meetingsSelected.value = it == R.id.meetingsListFragment
             viewModel.abratelDialSelected.value = it == R.id.abratelDialerFragment
+            viewModel.abratelRecordingsSelected.value = it == R.id.abratelRecordingsFragment
         }
 
         sharedViewModel.resetMissedCallsCountEvent.observe(viewLifecycleOwner) {
@@ -372,8 +383,8 @@ abstract class AbstractMainFragment : GenericMainFragment() {
     private fun goToContactsList() {
         Log.i("$TAG Navigating to contacts list")
         when (currentFragmentId) {
-            R.id.abratelDialerFragment -> {
-                Log.i("$TAG Leaving dialer")
+            R.id.abratelDialerFragment, R.id.abratelRecordingsFragment -> {
+                Log.i("$TAG Leaving dialer / recordings")
                 abratelGoToTopLevelFragment(R.id.contactsListFragment)
             }
             R.id.conversationsListFragment -> {
@@ -397,8 +408,8 @@ abstract class AbstractMainFragment : GenericMainFragment() {
     private fun goToHistoryList() {
         Log.i("$TAG Navigating to history list")
         when (currentFragmentId) {
-            R.id.abratelDialerFragment -> {
-                Log.i("$TAG Leaving dialer")
+            R.id.abratelDialerFragment, R.id.abratelRecordingsFragment -> {
+                Log.i("$TAG Leaving dialer / recordings")
                 abratelGoToTopLevelFragment(R.id.historyListFragment)
             }
             R.id.conversationsListFragment -> {
@@ -422,8 +433,8 @@ abstract class AbstractMainFragment : GenericMainFragment() {
     private fun goToConversationsList() {
         Log.i("$TAG Navigating to conversations list")
         when (currentFragmentId) {
-            R.id.abratelDialerFragment -> {
-                Log.i("$TAG Leaving dialer")
+            R.id.abratelDialerFragment, R.id.abratelRecordingsFragment -> {
+                Log.i("$TAG Leaving dialer / recordings")
                 abratelGoToTopLevelFragment(R.id.conversationsListFragment)
             }
             R.id.contactsListFragment -> {
@@ -447,8 +458,8 @@ abstract class AbstractMainFragment : GenericMainFragment() {
     private fun goToMeetingsList() {
         Log.i("$TAG Navigating to meetings list")
         when (currentFragmentId) {
-            R.id.abratelDialerFragment -> {
-                Log.i("$TAG Leaving dialer")
+            R.id.abratelDialerFragment, R.id.abratelRecordingsFragment -> {
+                Log.i("$TAG Leaving dialer / recordings")
                 abratelGoToTopLevelFragment(R.id.meetingsListFragment)
             }
             R.id.conversationsListFragment -> {

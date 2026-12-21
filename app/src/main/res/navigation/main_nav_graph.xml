@@ -13,6 +13,13 @@
         android:label="AbratelDialerFragment"
         tools:layout="@layout/abratel_dialer_fragment" />
 
+    <!-- Abratel 66: "Recordings" tab (list + player with speeds), next to History -->
+    <fragment
+        android:id="@+id/abratelRecordingsFragment"
+        android:name="org.linphone.ui.main.recordings.AbratelRecordingsFragment"
+        android:label="AbratelRecordingsFragment"
+        tools:layout="@layout/abratel_recordings_fragment" />
+
     <fragment
         android:id="@+id/contactsListFragment"
         android:name="org.linphone.ui.main.contacts.fragment.ContactsListFragment"
