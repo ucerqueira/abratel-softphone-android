@@ -295,18 +295,7 @@ JSON
       toca "Dial"
     fi
     # ---------------------------------------------------------------------------------------------------------
-    # Contas manuais (build 62): conta SIP digitada à mão no menu lateral, registrada num registrar de mentira
-    # do próprio runner (UDP, Digest; .github/abratel-sip-teste.py), junto com a conta "da Abratel" (a fictícia
-    # do link). Só informa (avisos), não reprova o teste; o que reprova é o app cair ou a senha aparecer no log.
-    echo "== contas manuais"
-    SIP_SENHA="SenhaTeste62xyz"
-    rm -f sip-teste.log
-    python3 .github/abratel-sip-teste.py 5062 2000 "$SIP_SENHA" sip-teste.log >/dev/null 2>&1 &
-    SIP_SERVIDOR=$!
-    # Os contatos da empresa voltam a ter servidor (têm que continuar valendo só para a conta da Abratel)
-    python3 -m http.server 8765 --bind 0.0.0.0 --directory "$RUNNER_TEMP/abratel-conta" >/dev/null 2>&1 &
-    SERVIDOR=$!
-    sleep 2
+    # Build 66: só contas da Abratel (sem "Adicionar conta manual"); as funções abaixo são usadas pelo resto do teste
     # Toca no elemento pelo id (sem o pacote). $2 (opcional) = texto de um elemento: escolhe o id na mesma altura dele
     toca_id() {
       adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml toque-ui.xml >/dev/null 2>&1 || return 1
@@ -361,172 +350,8 @@ if achados:
     abre_menu_lateral && foto tela22-menu-lateral.png
     echo "== textos no menu lateral (só a conta da Abratel)"
     textos_da_tela tela22-ui.xml
-    if toca "Add manual account"; then
-      sleep 3
-      fecha_teclado
-      foto tela23-conta-manual-formulario.png
-      echo "== textos no formulário da conta manual"
-      textos_da_tela tela23-ui.xml
-      campo username 2000
-      campo password "$SIP_SENHA"
-      campo domain "10.0.2.2:5062"
-      campo display_name "Manual"
-      foto tela24-conta-manual-preenchida.png
-      textos_da_tela tela24-ui.xml >/dev/null
-      grep -q "$SIP_SENHA" tela24-ui.xml 2>/dev/null && echo "::warning::a senha aparece em claro na tela do formulário"
-      adb shell input swipe 160 500 160 150 300; sleep 2
-      foto tela24b-conta-manual-preenchida-fim.png
-      for i in 1 2 3; do
-        toca_id login >/dev/null 2>&1 && break
-        adb shell input swipe 160 500 160 250 300; sleep 2
-      done
-      MANUAL_OK=""
-      for i in $(seq 1 20); do
-        sleep 2
-        if grep -q "200 OK" sip-teste.log 2>/dev/null && no_app "MainActivity"; then MANUAL_OK=sim; break; fi
-      done
-      echo "== registrar de teste (o que o app mandou)"
-      cat sip-teste.log 2>/dev/null | head -20
-      foto tela25-depois-de-adicionar.png
-      if [ "$MANUAL_OK" = sim ]; then
-        echo "CONTA MANUAL: adicionada pelo formulário e REGISTRADA no registrar de teste (senha conferida por Digest)"
-      else
-        echo "::warning::a conta manual não registrou no registrar de teste (ou o formulário não fechou)"
-        textos_da_tela tela25-ui.xml
-        no_app "MainActivity" || { adb shell input keyevent KEYCODE_BACK; sleep 3; }
-      fi
-      grep -q "parametros de push no Contact: SIM" sip-teste.log 2>/dev/null && echo "::warning::a conta manual mandou parâmetros de push no REGISTER"
-      grep -q "parametros de push no Contact: nao" sip-teste.log 2>/dev/null && echo "CONTA MANUAL: REGISTER sem parâmetros de push (SIP puro)"
-
-      # Lista de contas: as duas; a da Abratel sem nenhum detalhe, a manual com usuário@servidor
-      abre_menu_lateral && foto tela26-menu-duas-contas.png
-      echo "== textos no menu lateral com as duas contas"
-      textos_da_tela tela26-ui.xml
-      grep -q 'text="Teste"' tela26-ui.xml 2>/dev/null && grep -q 'text="Manual"' tela26-ui.xml 2>/dev/null \
-        && echo "CONTAS: as duas aparecem no menu lateral" || echo "::warning::o menu lateral não mostra as duas contas"
-      grep -q 'teste\.invalid' tela26-ui.xml 2>/dev/null && echo "::warning::o servidor da conta da Abratel aparece no menu lateral"
-      grep -q 'text="2000@10.0.2.2"' tela26-ui.xml 2>/dev/null || echo "::warning::a conta manual não mostra usuário@servidor no menu lateral"
-      # Troca rápida: tocar na conta manual faz dela a conta das chamadas (o menu fecha sozinho)
-      toca "Manual"; sleep 2
-      abre_menu_lateral && foto tela27-conta-manual-padrao.png
-      textos_da_tela tela27-ui.xml >/dev/null
-      echo "contas marcadas como selecionadas (padrão) no menu: $(grep -o '<node [^>]*resource-id="[^"]*:id/background"[^>]*>' tela27-ui.xml 2>/dev/null | grep -c 'selected="true"')"
-      # Detalhes da conta manual: endereço inteiro, configurações da conta (servidor, transporte, senha) e Sair
-      if toca_id menu "Manual"; then
-        foto tela28-conta-manual-detalhes.png
-        echo "== textos nos detalhes da conta manual"
-        textos_da_tela tela28-ui.xml
-        grep -q 'sip:2000@10.0.2.2' tela28-ui.xml 2>/dev/null && echo "CONTA MANUAL: os detalhes mostram o endereço inteiro (sip:2000@10.0.2.2)" || echo "::warning::os detalhes da conta manual não mostram o endereço inteiro"
-        adb shell input swipe 160 520 160 120 300; sleep 3
-        foto tela28b-conta-manual-acoes.png
-        textos_da_tela tela28b-ui.xml >/dev/null
-        if toca "Account settings"; then
-          foto tela29-conta-manual-configuracoes.png
-          echo "== textos nas configurações da conta manual"
-          textos_da_tela tela29-ui.xml
-          adb shell input swipe 160 520 160 120 300; sleep 3
-          foto tela29b-conta-manual-configuracoes-fim.png
-          textos_da_tela tela29b-ui.xml >/dev/null
-          # Configurações avançadas abertas: servidor (registrar), proxy de saída, trocar a senha...
-          if toca "Advanced settings"; then
-            adb shell input swipe 160 520 160 200 300; sleep 3
-            foto tela29c-conta-manual-avancadas.png
-            textos_da_tela tela29c-ui.xml
-            adb shell input swipe 160 520 160 120 300; sleep 3
-            foto tela29d-conta-manual-avancadas-fim.png
-            textos_da_tela tela29d-ui.xml >/dev/null
-          fi
-          adb shell input keyevent KEYCODE_BACK; sleep 3
-        else
-          echo "::warning::a conta manual não oferece Configurações da conta"
-        fi
-        adb shell input keyevent KEYCODE_BACK; sleep 3
-      fi
-      # Detalhes da conta da Abratel: como sempre, sem servidor, sem usuário técnico, sem configurações
-      abre_menu_lateral
-      if toca_id menu "Teste"; then
-        foto tela30-conta-abratel-sem-detalhes.png
-        echo "== textos nos detalhes da conta da Abratel"
-        textos_da_tela tela30-ui.xml
-        adb shell input swipe 160 520 160 120 300; sleep 3
-        foto tela30b-conta-abratel-acoes.png
-        textos_da_tela tela30b-ui.xml >/dev/null
-        if grep -q 'teste\.invalid\|text="Account settings"\|sip:1000' tela30-ui.xml tela30b-ui.xml 2>/dev/null; then
-          echo "::warning::a conta da Abratel mostra servidor, endereço inteiro ou Configurações da conta"
-        else
-          echo "CONTA DA ABRATEL: detalhes continuam escondidos (sem servidor, sem endereço inteiro, sem Configurações da conta)"
-        fi
-        adb shell input keyevent KEYCODE_BACK; sleep 3
-      fi
-      # Contatos da empresa com a conta manual como padrão: continuam lá, com o servidor da conta da Abratel
-      no_app "MainActivity" || { adb shell input keyevent KEYCODE_BACK; sleep 3; }
-      adb shell am force-stop $PKG
-      adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-      sleep 15
-      toca "Contacts" && foto tela31-contatos-com-conta-manual.png
-      textos_da_tela tela31-ui.xml >/dev/null
-      if grep -q 'text="Diego Alves"' tela31-ui.xml 2>/dev/null && grep -q 'Empresa Teste' tela31-ui.xml 2>/dev/null; then
-        echo "CONTATOS DA EMPRESA: continuam na aba Contatos com a conta manual como padrão"
-      else
-        echo "::warning::os contatos da empresa sumiram com a conta manual como padrão"
-      fi
-      toca "Dial"
-      # Volta a conta da Abratel para padrão
-      abre_menu_lateral && toca "Teste"; sleep 2
-      abre_menu_lateral && foto tela32-conta-abratel-padrao-de-novo.png
-      adb shell input keyevent KEYCODE_BACK; sleep 2
-      # Em português (idioma do app só neste trecho): menu lateral e formulário
-      if adb shell cmd locale set-app-locales $PKG --locales pt-BR >/dev/null 2>&1; then
-        sleep 2
-        adb shell am force-stop $PKG
-        adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-        sleep 15
-        abre_menu_lateral && foto tela33-menu-lateral-pt.png
-        echo "== textos no menu lateral em português"
-        textos_da_tela tela33-ui.xml
-        if toca_id abratel_add_manual_account; then
-          sleep 2; fecha_teclado
-          foto tela34-conta-manual-formulario-pt.png
-          echo "== textos no formulário em português"
-          textos_da_tela tela34-ui.xml
-          no_app "AssistantActivity" && { adb shell input keyevent KEYCODE_BACK; sleep 3; }
-        fi
-        adb shell cmd locale set-app-locales $PKG --locales en-US >/dev/null 2>&1
-        sleep 2
-        adb shell am force-stop $PKG
-        adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-        sleep 15
-      fi
-      # Remover a conta manual (Sair, com confirmação): sobra só a da Abratel
-      abre_menu_lateral
-      if toca_id menu "Manual"; then
-        adb shell input swipe 160 520 160 120 300; sleep 3
-        if toca_id action_delete; then
-          foto tela35-remover-conta-manual.png
-          textos_da_tela tela35-ui.xml >/dev/null
-          toca_id confirm; sleep 4
-          no_app "MainActivity" || { adb shell input keyevent KEYCODE_BACK; sleep 3; }
-          abre_menu_lateral && foto tela36-menu-depois-de-remover.png
-          textos_da_tela tela36-ui.xml >/dev/null
-          if grep -q 'text="Teste"' tela36-ui.xml 2>/dev/null && ! grep -q 'text="Manual"' tela36-ui.xml 2>/dev/null; then
-            echo "CONTA MANUAL: removida pelo usuário, a conta da Abratel continua"
-          else
-            echo "::warning::a remoção da conta manual não deu o resultado esperado"
-          fi
-          adb shell input keyevent KEYCODE_BACK; sleep 2
-        fi
-      fi
-    else
-      echo "::warning::o menu lateral não tem o botão Add manual account"
-    fi
-    kill $SIP_SERVIDOR 2>/dev/null || true
-    kill $SERVIDOR 2>/dev/null || true; SERVIDOR=""
-    no_app "MainActivity" || { adb shell am force-stop $PKG; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 12; }
-    # A senha da conta manual não pode aparecer em nenhum log do aparelho
-    adb logcat -d > logcat-contas-manuais.txt
-    if grep -q "$SIP_SENHA" logcat-contas-manuais.txt; then echo "::error::a senha da conta manual apareceu no logcat"; SENHA_NO_LOG=1; else echo "CONTA MANUAL: a senha não aparece no logcat"; fi
-    echo "== contatos da empresa no log do app"
-    adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "company contacts.*" | tail -8
+    grep -q 'text="Add manual account"' tela22-ui.xml 2>/dev/null && echo "::warning::o menu lateral ainda oferece Add manual account" || echo "CONTAS: sem Add manual account (só a ativação da Abratel)"
+    adb shell input keyevent KEYCODE_BACK; sleep 2
 
     # ---------------------------------------------------------------------------------------------------------
     # Build 63: busca de contatos no Discar (T9 e letras), menu lateral (Reconectar ramal, Suporte, Gravações),
@@ -580,8 +405,8 @@ if achados:
     echo "== menu lateral (build 63)"
     textos_da_tela tela45-ui.xml
     grep -q 'text="Help"' tela45-ui.xml 2>/dev/null && echo "::warning::o menu lateral ainda tem Help"
-    grep -q 'text="Reconnect extension"' tela45-ui.xml 2>/dev/null && grep -q 'text="Support"' tela45-ui.xml 2>/dev/null && grep -q 'text="Recordings"' tela45-ui.xml 2>/dev/null \
-      && echo "MENU: Reconnect extension, Recordings e Support presentes" || echo "::warning::faltou item no menu lateral"
+    grep -q 'text="Reconnect extension"' tela45-ui.xml 2>/dev/null && grep -q 'text="Support"' tela45-ui.xml 2>/dev/null && grep -q 'text="About"' tela45-ui.xml 2>/dev/null \
+      && echo "MENU: Reconnect extension, Support e About presentes" || echo "::warning::faltou item no menu lateral"
     if toca "Reconnect extension"; then
       sleep 1; foto tela46-reconectar.png
       textos_da_tela tela46-ui.xml >/dev/null
@@ -635,7 +460,7 @@ if achados:
     toca "Contacts"; sleep 6
     foto tela50-contatos-empresa-404.png
     textos_da_tela tela50-ui.xml >/dev/null
-    grep -q 'Company contacts list' tela50-ui.xml 2>/dev/null && echo "CONTATOS DA EMPRESA: 404 mostra o aviso com Generate new activation" || echo "::warning::o aviso de contatos da empresa não apareceu no 404"
+    grep -q 'Company contacts unavailable' tela50-ui.xml 2>/dev/null && echo "CONTATOS DA EMPRESA: 404 (chave recusada) mostra o aviso com Generate new activation" || echo "::warning::o aviso de contatos da empresa não apareceu no 404"
     kill $SERVIDOR404 2>/dev/null || true
     toca "Dial"
     # Permissões obrigatórias: sem o microfone o diálogo aparece listando o que falta
@@ -685,7 +510,6 @@ PY
     adb push "$RUNNER_TEMP/rec.wav" "$PASTA/call_recording_10332_on_$(( $(date +%s) * 1000 )).wav" >/dev/null 2>&1 || echo "::warning::não deu para pôr a gravação WAV de teste"
     adb push "$RUNNER_TEMP/rec.mkv" "$PASTA/call_recording_10331_on_$(( $(date +%s) * 1000 - 86400000 )).mkv" >/dev/null 2>&1 || echo "::warning::não deu para pôr a gravação MKV de teste"
     reabre
-    abre_menu_lateral
     if toca "Recordings"; then
       sleep 3
       foto tela53-gravacoes.png
@@ -696,21 +520,18 @@ PY
       grep -q 'text="--:--"' tela53-ui.xml 2>/dev/null && echo "GRAVAÇÕES: o arquivo inválido mostra --:--" || echo "::warning::o arquivo inválido não mostrou --:--"
       if toca "10331"; then
         sleep 2
-        toca_id play_pause_audio_playback; sleep 1
         foto tela54-gravacao-invalida.png
         textos_da_tela tela54-ui.xml >/dev/null
         grep -q 'cannot be played' tela54-ui.xml 2>/dev/null && echo "GRAVAÇÕES: arquivo inválido avisa que não pode ser reproduzido" || echo "::warning::o player não avisou do arquivo inválido"
-        adb shell input keyevent KEYCODE_BACK; sleep 2
       fi
       if toca "10332"; then
-        sleep 2
-        toca_id play_pause_audio_playback; sleep 1
+        sleep 1
         foto tela55-gravacao-wav.png
         textos_da_tela tela55-ui.xml >/dev/null
         grep -q 'cannot be played' tela55-ui.xml 2>/dev/null && echo "::warning::a WAV de teste não tocou" || echo "GRAVAÇÕES: a WAV abriu no player sem erro"
         sleep 3
-        adb shell input keyevent KEYCODE_BACK; sleep 2
       fi
+      toca "Dial" || true
     fi
     # Sem conversas: nenhuma aba nem tela de mensagens
     reabre
@@ -743,6 +564,132 @@ PY
       grep -q 'Receive new setup by e-mail' tela58-ui.xml 2>/dev/null && grep -q 'Reconnect extension' tela58-ui.xml 2>/dev/null \
         && echo "CONTA: opções Reconnect extension e Receive new setup by e-mail" || echo "::warning::faltou opção nos detalhes da conta"
       adb shell input keyevent KEYCODE_BACK; sleep 2
+    fi
+    # ---------------------------------------------------------------------------------------------------------
+    # Build 66 (em português): Sobre (só a parte da Abratel, "Abratel Phone 66"), aba Gravações com o player
+    # (velocidades), validação do Suporte (NUNCA enviado: nome/e-mail inválidos de propósito) e renomear / excluir
+    # (cancelado) a conta tocando nela no menu lateral. Só fotos e avisos; o que reprova é o app cair.
+    echo "== build 66"
+    if adb shell cmd locale set-app-locales $PKG --locales pt-BR >/dev/null 2>&1; then
+      reabre
+      abre_menu_lateral && foto tela70-menu-lateral-66.png
+      echo "== menu lateral (build 66)"
+      textos_da_tela tela70-ui.xml
+      grep -q 'text="Sobre"' tela70-ui.xml 2>/dev/null && grep -q 'text="Suporte"' tela70-ui.xml 2>/dev/null \
+        && echo "MENU 66: Sobre e Suporte presentes" || echo "::warning::faltou Sobre / Suporte no menu lateral"
+      grep -q 'Adicionar conta manual' tela70-ui.xml 2>/dev/null && echo "::warning::o menu lateral ainda oferece Adicionar conta manual"
+      if toca "Sobre"; then
+        sleep 1
+        foto tela71-sobre.png
+        echo "== Sobre"
+        textos_da_tela tela71-ui.xml
+        if grep -q 'text="Abratel Phone 66"' tela71-ui.xml 2>/dev/null; then echo "SOBRE: mostra Abratel Phone 66"; else echo "::error::o Sobre não mostra Abratel Phone 66"; SOBRE_FALHOU=1; fi
+        if grep -q -i 'Baseado\|Linphone\|licen\|código-fonte\|codigo-fonte' tela71-ui.xml 2>/dev/null; then echo "::error::o Sobre fala de Linphone / licença / código-fonte"; SOBRE_FALHOU=1; else echo "SOBRE: sem Baseado no Linphone, licença ou código-fonte"; fi
+        grep -q 'Compilado em ' tela71-ui.xml 2>/dev/null && grep -q 'text="commit ' tela71-ui.xml 2>/dev/null && echo "SOBRE: data do build e commit" || echo "::warning::o Sobre não mostra a data do build e o commit"
+        toca "Fechar" || adb shell input keyevent KEYCODE_BACK
+        sleep 2
+      fi
+      no_app "MainActivity" || reabre
+      # Gravações: nomes novos (dd-mm-aaaa_HHhMM_destino.wav), duas no mesmo minuto para o mesmo número (contato da
+      # empresa Ana Souza, ramal 1001), uma de 20 s para ver a velocidade 2,5x; as antigas continuam na lista
+      python3 - "$RUNNER_TEMP/rec20.wav" <<'PY'
+import math, struct, sys, wave
+w = wave.open(sys.argv[1], "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000)
+w.writeframes(b"".join(struct.pack("<h", int(6000 * math.sin(2 * math.pi * 330 * i / 8000))) for i in range(160000))); w.close()
+PY
+      adb push "$RUNNER_TEMP/rec20.wav" "$PASTA/21-12-2026_10h05_1001.wav" >/dev/null 2>&1 || echo "::warning::não deu para pôr a gravação de 20 s"
+      adb push "$RUNNER_TEMP/rec.wav" "$PASTA/21-12-2026_10h04_1001.wav" >/dev/null 2>&1 || true
+      adb push "$RUNNER_TEMP/rec.wav" "$PASTA/20-12-2026_18h40_32999990000.wav" >/dev/null 2>&1 || true
+      reabre
+      if toca "Gravações"; then
+        sleep 3
+        foto tela72-gravacoes-aba.png
+        echo "== aba Gravações (build 66)"
+        textos_da_tela tela72-ui.xml
+        grep -q 'Ana Souza · 1001' tela72-ui.xml 2>/dev/null && echo "GRAVAÇÕES 66: nome novo lido (contato Ana Souza · 1001)" || echo "::warning::a gravação de nome novo não mostrou o contato"
+        grep -q 'text="21/12/2026 10:05"' tela72-ui.xml 2>/dev/null && echo "GRAVAÇÕES 66: data e hora tiradas do nome do arquivo" || echo "::warning::a data/hora da gravação nova não apareceu"
+        grep -q 'text="10332"' tela72-ui.xml 2>/dev/null && echo "GRAVAÇÕES 66: gravações antigas continuam na lista" || echo "::warning::as gravações antigas sumiram da lista"
+        grep -q 'text="00:20"' tela72-ui.xml 2>/dev/null && echo "GRAVAÇÕES 66: duração 00:20" || echo "::warning::a gravação de 20 s não mostrou 00:20"
+        if toca "Ana Souza · 1001"; then
+          sleep 1
+          foto tela73-player-tocando.png
+          textos_da_tela tela73-ui.xml >/dev/null
+          grep -q 'content-desc="Pausar"' tela73-ui.xml 2>/dev/null && echo "GRAVAÇÕES 66: tocando (botão Pausar)" || echo "::warning::o player não começou a tocar"
+          grep -q 'text="1,5x"' tela73-ui.xml 2>/dev/null && grep -q 'text="2,5x"' tela73-ui.xml 2>/dev/null && echo "GRAVAÇÕES 66: velocidades 1x / 1,5x / 2x / 2,5x" || echo "::warning::faltam as velocidades no player"
+          toca "2,5x"
+          sleep 3
+          foto tela74-player-2-5x.png
+          textos_da_tela tela74-ui.xml >/dev/null
+          T=$(grep -o 'text="[0-9:]* / 00:20"' tela74-ui.xml 2>/dev/null | head -1)
+          echo "GRAVAÇÕES 66: tempo depois de ~6 s (3 s em 1x + 3 s em 2,5x): $T"
+          S=$(echo "$T" | sed -n 's/text="\([0-9]*\):\([0-9]*\) .*/\1 \2/p'); set -- $S
+          if [ -n "$2" ] && [ $(( 10#$1 * 60 + 10#$2 )) -ge 8 ]; then echo "GRAVAÇÕES 66: a velocidade 2,5x adiantou o tempo"; else echo "::warning::a velocidade 2,5x não pareceu adiantar o tempo ($T)"; fi
+          toca "Pausar" || true
+          sleep 1
+          foto tela75-player-pausado.png
+        fi
+        toca "Discar" || true
+      else
+        echo "::warning::aba Gravações não encontrada"
+      fi
+      # Suporte: nome e e-mail obrigatórios (o formulário NUNCA é enviado: o e-mail fica inválido)
+      abre_menu_lateral
+      if toca "Suporte"; then
+        sleep 3; fecha_teclado
+        campo abratel_support_message "Testeautomaticodoformulario"
+        toca "Enviar" || true
+        sleep 1; fecha_teclado
+        foto tela76-suporte-validacao.png
+        echo "== Suporte sem nome e e-mail"
+        textos_da_tela tela76-ui.xml
+        grep -q 'Informe seu nome' tela76-ui.xml 2>/dev/null && grep -q 'Informe um e-mail válido' tela76-ui.xml 2>/dev/null \
+          && echo "SUPORTE 66: sem nome e e-mail não envia (pede os dois)" || echo "::warning::o Suporte não pediu nome e e-mail"
+        campo abratel_support_name "Fulano"
+        campo abratel_support_email "fulano@invalido"
+        toca "Enviar" || true
+        sleep 1; fecha_teclado
+        foto tela77-suporte-email-invalido.png
+        textos_da_tela tela77-ui.xml >/dev/null
+        grep -q 'Informe um e-mail válido' tela77-ui.xml 2>/dev/null && ! grep -q 'Informe seu nome' tela77-ui.xml 2>/dev/null \
+          && echo "SUPORTE 66: e-mail inválido continua barrado" || echo "::warning::a validação do e-mail não se comportou como esperado"
+        grep -q 'Chamado nº' tela77-ui.xml 2>/dev/null && echo "::error::o formulário de teste foi enviado"
+        toca "Cancelar" || adb shell input keyevent KEYCODE_BACK
+        sleep 2
+      fi
+      # Conta: tocar nela abre Nome da conta (renomear) e Excluir conta (com confirmação, cancelada aqui)
+      no_app "MainActivity" || reabre
+      abre_menu_lateral
+      if toca "Teste"; then
+        sleep 1
+        foto tela78-conta-renomear.png
+        echo "== diálogo da conta"
+        textos_da_tela tela78-ui.xml
+        if toca_id abratel_account_rename_input; then
+          adb shell input keyevent KEYCODE_MOVE_END
+          for i in 1 2 3 4 5 6 7 8; do adb shell input keyevent KEYCODE_DEL; done
+          adb shell input text "Recepcao"; sleep 1
+          fecha_teclado
+          toca "Salvar" || true
+          sleep 3
+        fi
+        no_app "MainActivity" || adb shell input keyevent KEYCODE_BACK
+        abre_menu_lateral && foto tela79-conta-renomeada.png
+        textos_da_tela tela79-ui.xml >/dev/null
+        grep -q 'text="Recepcao"' tela79-ui.xml 2>/dev/null && echo "CONTA 66: renomeada para Recepcao no menu lateral" || echo "::warning::a conta não aparece com o nome novo"
+        if toca "Recepcao" && toca "Excluir conta"; then
+          foto tela80-excluir-conta.png
+          textos_da_tela tela80-ui.xml >/dev/null
+          grep -q 'Excluir a conta' tela80-ui.xml 2>/dev/null && echo "CONTA 66: excluir pede confirmação" || echo "::warning::excluir a conta não pediu confirmação"
+          toca "Cancelar" || adb shell input keyevent KEYCODE_BACK
+          sleep 2
+        fi
+        no_app "MainActivity" || adb shell input keyevent KEYCODE_BACK
+        abre_menu_lateral && { textos_da_tela tela81-ui.xml >/dev/null; grep -q 'text="Recepcao"' tela81-ui.xml 2>/dev/null && echo "CONTA 66: cancelar a exclusão mantém a conta" || echo "::warning::a conta sumiu depois de cancelar a exclusão"; }
+        adb shell input keyevent KEYCODE_BACK; sleep 2
+      fi
+      adb shell cmd locale set-app-locales $PKG --locales en-US >/dev/null 2>&1
+      sleep 2
+      reabre
     fi
     # "Set up the extension again": a conta da Abratel passa a registrar num registrar de teste que recusa (o app
     # não tem a senha) -> o diálogo aparece; os três botões são tocados, o app não pode cair
@@ -873,4 +820,5 @@ if grep -q "FATAL EXCEPTION" logcat*.txt; then echo "::error::o app caiu"; exit 
 adb shell dumpsys activity activities | grep -E "ResumedActivity" | grep -q $PKG || { echo "::error::o app não está na tela"; exit 1; }
 [ "$PROV_FALHOU" = 0 ] || exit 1
 [ "${SENHA_NO_LOG:-0}" = 0 ] || exit 1
+[ "${SOBRE_FALHOU:-0}" = 0 ] || exit 1
 exit 0
