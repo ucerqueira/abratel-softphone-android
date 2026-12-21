@@ -606,11 +606,12 @@ PY
         foto tela72-gravacoes-aba.png
         echo "== aba Gravações (build 66)"
         textos_da_tela tela72-ui.xml
-        grep -q 'Ana Souza · 1001' tela72-ui.xml 2>/dev/null && echo "GRAVAÇÕES 66: nome novo lido (contato Ana Souza · 1001)" || echo "::warning::a gravação de nome novo não mostrou o contato"
+        # (a lista de contatos da empresa já foi apagada pelo teste do 404: aqui aparece só o número)
+        grep -q 'text="1001"\|Ana Souza · 1001' tela72-ui.xml 2>/dev/null && echo "GRAVAÇÕES 66: nome novo lido (destino 1001)" || echo "::warning::a gravação de nome novo não mostrou o destino"
         grep -q 'text="21/12/2026 10:05"' tela72-ui.xml 2>/dev/null && echo "GRAVAÇÕES 66: data e hora tiradas do nome do arquivo" || echo "::warning::a data/hora da gravação nova não apareceu"
         grep -q 'text="10332"' tela72-ui.xml 2>/dev/null && echo "GRAVAÇÕES 66: gravações antigas continuam na lista" || echo "::warning::as gravações antigas sumiram da lista"
         grep -q 'text="00:20"' tela72-ui.xml 2>/dev/null && echo "GRAVAÇÕES 66: duração 00:20" || echo "::warning::a gravação de 20 s não mostrou 00:20"
-        if toca "Ana Souza · 1001"; then
+        if toca "Ana Souza · 1001" 2>/dev/null || toca "1001"; then
           sleep 1
           foto tela73-player-tocando.png
           textos_da_tela tela73-ui.xml >/dev/null
@@ -642,7 +643,10 @@ PY
         foto tela76-suporte-validacao.png
         echo "== Suporte sem nome e e-mail"
         textos_da_tela tela76-ui.xml
-        grep -q 'Informe seu nome' tela76-ui.xml 2>/dev/null && grep -q 'Informe um e-mail válido' tela76-ui.xml 2>/dev/null \
+        adb shell input swipe 160 430 160 250 300; sleep 1
+        foto tela76b-suporte-validacao-email.png
+        textos_da_tela tela76b-ui.xml >/dev/null
+        grep -q -h 'Informe seu nome' tela76-ui.xml tela76b-ui.xml 2>/dev/null && grep -q -h 'Informe um e-mail válido' tela76-ui.xml tela76b-ui.xml 2>/dev/null \
           && echo "SUPORTE 66: sem nome e e-mail não envia (pede os dois)" || echo "::warning::o Suporte não pediu nome e e-mail"
         campo abratel_support_name "Fulano"
         campo abratel_support_email "fulano@invalido"
@@ -672,8 +676,10 @@ PY
           toca "Salvar" || true
           sleep 3
         fi
-        no_app "MainActivity" || adb shell input keyevent KEYCODE_BACK
-        abre_menu_lateral && foto tela79-conta-renomeada.png
+        # O menu lateral continua aberto atrás do diálogo
+        textos_da_tela tela79-ui.xml >/dev/null
+        grep -q 'text="Reconectar ramal"' tela79-ui.xml 2>/dev/null || abre_menu_lateral
+        foto tela79-conta-renomeada.png
         textos_da_tela tela79-ui.xml >/dev/null
         grep -q 'text="Recepcao"' tela79-ui.xml 2>/dev/null && echo "CONTA 66: renomeada para Recepcao no menu lateral" || echo "::warning::a conta não aparece com o nome novo"
         if toca "Recepcao" && toca "Excluir conta"; then

@@ -2,7 +2,9 @@ package org.linphone.abratel
 
 import android.text.InputType
 import android.widget.EditText
-import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.annotation.UiThread
 import androidx.annotation.WorkerThread
 import androidx.fragment.app.FragmentActivity
@@ -34,13 +36,23 @@ object AbratelAccountDialogs {
         input.setSelection(input.text?.length ?: 0)
         input.id = R.id.abratel_account_rename_input
         val density = activity.resources.displayMetrics.density
-        val frame = FrameLayout(builder.context)
+        val frame = LinearLayout(builder.context)
+        frame.orientation = LinearLayout.VERTICAL
         val padding = (24 * density).toInt()
         frame.setPadding(padding, (8 * density).toInt(), padding, 0)
         frame.addView(input)
+        // "Excluir conta" inside the dialog (three dialog buttons would be stacked on a phone)
+        val deleteButton = TextView(builder.context)
+        deleteButton.text = activity.getString(R.string.abratel_account_delete)
+        deleteButton.textSize = 14f
+        deleteButton.setTextColor(ContextCompat.getColor(activity, R.color.red_danger_500))
+        deleteButton.setPadding(0, (16 * density).toInt(), 0, (8 * density).toInt())
+        deleteButton.isClickable = true
+        deleteButton.isFocusable = true
+        frame.addView(deleteButton)
 
         val number = AbratelPortal.extensionFromUsername(model.account.params.identityAddress?.username)
-        builder
+        val dialog = builder
             .setTitle(R.string.abratel_account_rename_title)
             .setView(frame)
             .setNegativeButton(R.string.abratel_support_cancel, null)
@@ -48,10 +60,11 @@ object AbratelAccountDialogs {
                 val name = input.text?.toString().orEmpty().trim()
                 coreContext.postOnCoreThread { core -> rename(core, model, name) }
             }
-            .setNeutralButton(R.string.abratel_account_delete) { _, _ ->
-                confirmDelete(activity, model, model.displayName.value.orEmpty().ifEmpty { number })
-            }
             .show()
+        deleteButton.setOnClickListener {
+            dialog.dismiss()
+            confirmDelete(activity, model, model.displayName.value.orEmpty().ifEmpty { number })
+        }
     }
 
     @UiThread

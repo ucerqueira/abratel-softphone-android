@@ -30,6 +30,7 @@
     <TextView
         android:id="@+id/abratel_about_built"
         android:layout_width="wrap_content"
+        android:gravity="center"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:fontFamily="@font/noto_sans"
