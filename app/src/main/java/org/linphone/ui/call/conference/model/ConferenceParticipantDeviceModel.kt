@@ -42,9 +42,13 @@ class ConferenceParticipantDeviceModel
 
     val avatarModel = coreContext.contactsManager.getContactAvatarModelForAddress(device.participant.address)
 
-    val name = avatarModel.contactName ?: device.name.orEmpty().ifEmpty {
+    val abratelBaseName = avatarModel.contactName ?: device.name.orEmpty().ifEmpty {
         LinphoneUtils.getDisplayName(device.participant.address)
     }
+
+    // Abratel 66: " (1)", " (2)" when two devices of the conference have the same name (two calls to the same
+    // number merged), set by ConferenceViewModel before the list is shown
+    var name = abratelBaseName
 
     val isMuted = MutableLiveData<Boolean>()
 

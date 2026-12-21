@@ -43,6 +43,10 @@ class ConferenceParticipantModel
 
     val sipUri = participant.address.asStringUriOnly()
 
+    // Abratel 66: name shown in the participants list, " (1)", " (2)" when two have the same name (set by
+    // ConferenceViewModel before the list is shown)
+    var abratelName: String = avatarModel.contactName ?: org.linphone.utils.LinphoneUtils.getDisplayName(participant.address)
+
     val isAdmin = MutableLiveData<Boolean>()
 
     val isMeAdmin = MutableLiveData<Boolean>()

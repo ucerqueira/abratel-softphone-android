@@ -562,10 +562,9 @@ class CurrentCallViewModel
             true,
             { digit -> // onDigitClicked
                 appendDigitToSearchBarEvent.value = Event(digit)
-                coreContext.postOnCoreThread {
+                coreContext.postOnCoreThread { core ->
                     if (::currentCall.isInitialized) {
-                        Log.i("$TAG Sending DTMF [${digit.first()}]")
-                        currentCall.sendDtmf(digit.first())
+                        abratelSendDtmfOnCoreThread(core, digit.first())
                     }
                 }
             },
@@ -921,6 +920,51 @@ class CurrentCallViewModel
     @UiThread
     fun toggleExpandActionsMenu() {
         toggleExtraActionsBottomSheetEvent.value = Event(true)
+    }
+
+    // Abratel 66: tones sent during the conference ("Enviado: 12#"), the keypad of the conference shows them
+    val abratelConferenceSentDigits = MutableLiveData<String>("")
+
+    // Abratel 66: in a conference (calls merged here) the tones go to every call of it, like a desk phone in
+    // conference; otherwise to the current call only
+    @WorkerThread
+    private fun abratelSendDtmfOnCoreThread(core: Core, digit: Char) {
+        val inConference = currentCall.conference != null
+        val targets = if (inConference) {
+            core.calls.filter {
+                it.conference != null && (it.state == Call.State.StreamsRunning || it.state == Call.State.Updating || it.state == Call.State.UpdatedByRemote)
+            }
+        } else {
+            emptyList()
+        }
+        if (targets.isEmpty()) {
+            Log.i("$TAG Sending DTMF [$digit]")
+            currentCall.sendDtmf(digit)
+        } else {
+            Log.i("$TAG Abratel: sending DTMF [$digit] to the [${targets.size}] call(s) of the conference")
+            for (call in targets) call.sendDtmf(digit)
+        }
+        if (inConference) {
+            abratelConferenceSentDigits.postValue((abratelConferenceSentDigits.value.orEmpty() + digit).takeLast(32))
+        }
+    }
+
+    // Abratel 66: keypad of the conference screen
+    @UiThread
+    fun abratelSendDtmf(digit: Char) {
+        coreContext.postOnCoreThread { core ->
+            if (::currentCall.isInitialized) abratelSendDtmfOnCoreThread(core, digit)
+        }
+    }
+
+    // Abratel 66: "Desligar todas" of the conference screen
+    @UiThread
+    fun abratelHangUpAll() {
+        coreContext.postOnCoreThread { core ->
+            Log.i("$TAG Abratel: hanging up all the [${core.callsNb}] call(s)")
+            terminatedByUser = true
+            core.terminateAllCalls()
+        }
     }
 
     @UiThread

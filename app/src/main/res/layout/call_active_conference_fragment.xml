@@ -323,6 +323,13 @@
             bind:participantsListClickListener="@{participantsListClickListener}"
             bind:callsListClickListener="@{callsListClickListener}"/>
 
+        <!-- Abratel 66: keypad of the conference (tones to every call of it), same sheet as in a normal call -->
+        <include
+            android:id="@+id/call_numpad"
+            layout="@layout/call_numpad_bottom_sheet"
+            bind:viewModel="@{viewModel}"
+            bind:model="@{numpadModel}"/>
+
         <include
             android:id="@+id/call_media_encryption_stats"
             layout="@layout/call_media_encryption_stats_bottom_sheet"

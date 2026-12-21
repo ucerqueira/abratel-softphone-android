@@ -40,6 +40,8 @@ import org.linphone.ui.call.CallActivity
 import org.linphone.ui.call.fragment.GenericCallFragment
 import org.linphone.ui.call.viewmodel.CallsViewModel
 import org.linphone.ui.call.viewmodel.CurrentCallViewModel
+import org.linphone.utils.addCharacterAtPosition
+import org.linphone.utils.removeCharacterAtPosition
 import org.linphone.utils.AppUtils
 import org.linphone.utils.Event
 import org.linphone.utils.startAnimatedDrawable
@@ -80,6 +82,13 @@ class ActiveConferenceCallFragment : GenericCallFragment() {
             val actionsBottomSheetBehavior = BottomSheetBehavior.from(binding.bottomBar.root)
             if (actionsBottomSheetBehavior.state != BottomSheetBehavior.STATE_COLLAPSED) {
                 actionsBottomSheetBehavior.state = BottomSheetBehavior.STATE_COLLAPSED
+                return
+            }
+
+            // Abratel 66: keypad of the conference
+            val numpadBottomSheetBehavior = BottomSheetBehavior.from(binding.callNumpad.root)
+            if (numpadBottomSheetBehavior.state != BottomSheetBehavior.STATE_HIDDEN) {
+                numpadBottomSheetBehavior.state = BottomSheetBehavior.STATE_HIDDEN
                 return
             }
 
@@ -148,6 +157,34 @@ class ActiveConferenceCallFragment : GenericCallFragment() {
         val callStatsBottomSheetBehavior = BottomSheetBehavior.from(binding.callStats.root)
         callStatsBottomSheetBehavior.state = BottomSheetBehavior.STATE_HIDDEN
         callStatsBottomSheetBehavior.skipCollapsed = true
+
+        // Abratel 66: keypad of the conference (the tones go to every call of it, see CurrentCallViewModel)
+        val numpadBottomSheetBehavior = BottomSheetBehavior.from(binding.callNumpad.root)
+        numpadBottomSheetBehavior.state = BottomSheetBehavior.STATE_HIDDEN
+        numpadBottomSheetBehavior.skipCollapsed = true
+        binding.bottomBar.screenSharing.setOnClickListener { callViewModel.showNumpad() }
+        binding.bottomBar.screenSharingLabel.setOnClickListener { callViewModel.showNumpad() }
+        callViewModel.showNumpadBottomSheetEvent.observe(viewLifecycleOwner) {
+            it.consume {
+                actionsBottomSheetBehavior.state = BottomSheetBehavior.STATE_COLLAPSED
+                numpadBottomSheetBehavior.state = BottomSheetBehavior.STATE_EXPANDED
+            }
+        }
+        callViewModel.removedCharacterAtCurrentPositionEvent.observe(viewLifecycleOwner) {
+            it.consume {
+                binding.callNumpad.digitsHistory.removeCharacterAtPosition()
+            }
+        }
+        callViewModel.clearPressedDtmfBarEvent.observe(viewLifecycleOwner) {
+            it.consume {
+                binding.callNumpad.digitsHistory.setText("")
+            }
+        }
+        callViewModel.appendDigitToSearchBarEvent.observe(viewLifecycleOwner) {
+            it.consume { digit ->
+                binding.callNumpad.digitsHistory.addCharacterAtPosition(digit)
+            }
+        }
 
         val callMediaEncryptionStatsBottomSheetBehavior = BottomSheetBehavior.from(
             binding.callMediaEncryptionStats.root

@@ -684,6 +684,23 @@ class ConferenceViewModel
         val sortedList = arrayListOf<ConferenceParticipantModel>()
         sortedList.addAll(devices)
 
+        // Abratel 66: same name twice (two calls to the same number): "10331 (1)", "10331 (2)"
+        val bases = sortedList.associateWith {
+            it.abratelName.replace(Regex(" \\(\\d+\\)$"), "")
+        }
+        val counts = sortedList.filter { !it.isMyself }.groupingBy { bases[it] }.eachCount()
+        val seen = HashMap<String, Int>()
+        for (model in sortedList) {
+            val base = bases[model].orEmpty()
+            if (!model.isMyself && (counts[base] ?: 0) > 1) {
+                val index = (seen[base] ?: 0) + 1
+                seen[base] = index
+                model.abratelName = "$base ($index)"
+            } else {
+                model.abratelName = base
+            }
+        }
+
         val meModel = sortedList.find {
             it.isMyself
         }
@@ -706,6 +723,21 @@ class ConferenceViewModel
     private fun sortParticipantDevicesList(devices: List<ConferenceParticipantDeviceModel>): ArrayList<ConferenceParticipantDeviceModel> {
         val sortedList = arrayListOf<ConferenceParticipantDeviceModel>()
         sortedList.addAll(devices)
+
+        // Abratel 66: two calls to the same number merged here: "10331 (1)" and "10331 (2)"
+        val others = sortedList.filter { !it.isMe }
+        val counts = others.groupingBy { it.abratelBaseName }.eachCount()
+        val seen = HashMap<String, Int>()
+        for (model in sortedList) {
+            val base = model.abratelBaseName
+            if (!model.isMe && (counts[base] ?: 0) > 1) {
+                val index = (seen[base] ?: 0) + 1
+                seen[base] = index
+                model.name = "$base ($index)"
+            } else {
+                model.name = base
+            }
+        }
 
         val meDeviceModel = sortedList.find {
             it.isMe
