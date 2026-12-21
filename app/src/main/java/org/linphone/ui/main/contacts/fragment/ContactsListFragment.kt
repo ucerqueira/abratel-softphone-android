@@ -306,7 +306,9 @@ class ContactsListFragment : AbstractMainFragment() {
             }
         }
         AbratelCompanyContacts.status.observe(viewLifecycleOwner) { status ->
-            val noticeShown = status != AbratelCompanyContacts.Status.OK
+            // Abratel 66: only when the portal really refused the key of this phone (never under a working account
+            // whose activation just brings no company list)
+            val noticeShown = status == AbratelCompanyContacts.Status.NOT_FOUND
             companyNotice?.visibility = if (noticeShown) View.VISIBLE else View.GONE
             binding.abratelNoticeShown = noticeShown
             companyNoticeTitle?.setText(

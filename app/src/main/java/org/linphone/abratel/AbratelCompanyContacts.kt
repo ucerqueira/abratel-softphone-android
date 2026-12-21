@@ -194,7 +194,7 @@ object AbratelCompanyContacts {
 
         val prefs = coreContext.context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         try {
-            if (code == 404) {
+            if (code == 401 || code == 403 || code == 404) {
                 android.util.Log.i(LOGCAT_TAG, "company contacts: key no longer accepted, list removed")
                 prefs.edit {
                     putString(KEY_NOT_FOUND_URL, hash)

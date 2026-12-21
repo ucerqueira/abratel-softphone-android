@@ -16,15 +16,13 @@ import org.linphone.core.tools.Log
 object AbratelPortal {
     private const val TAG = "[Abratel Portal]"
 
-    const val PORTAL_URL = "https://portal.abratel.com.br/cliente"
-    const val TICKETS_URL = "$PORTAL_URL#tickets"
-    private const val ACTIVATION_URL_FORMAT = "$PORTAL_URL#ramais/%s/app-celular"
+    // Abratel 66: every "open the portal" goes to the customer area of the site (never portal.abratel.com.br directly)
+    const val PORTAL_URL = "https://www.abratel.com.br/area-do-cliente"
+    const val TICKETS_URL = PORTAL_URL
 
     const val SUPPORT_URL = "https://portal.abratel.com.br/app/suporte"
     const val RESEND_URL = "https://portal.abratel.com.br/app/reenviar"
     const val VERSION_URL = "https://portal.abratel.com.br/app/softphone-versao.json"
-
-    private val EXTENSION_REGEX = Regex("^[A-Za-z0-9*+.-]{1,32}$")
 
     // "928_cel" / "928_app" / "928_pc" -> "928" (any trailing "_xxx" device suffix is removed)
     @AnyThread
@@ -34,12 +32,11 @@ object AbratelPortal {
         return if (index > 0) user.substring(0, index) else user
     }
 
-    // Deep link to the app activation of the extension, or the portal home when the extension is unknown
+    // Where a new activation of the extension is generated: the customer area of the site (66: no deep link)
+    @Suppress("UNUSED_PARAMETER")
     @AnyThread
     fun activationUrl(extension: String?): String {
-        val ext = extension.orEmpty().trim()
-        if (ext.isEmpty() || !EXTENSION_REGEX.matches(ext)) return PORTAL_URL
-        return ACTIVATION_URL_FORMAT.format(ext)
+        return PORTAL_URL
     }
 
     // Extension of the Abratel account of this phone (never a manual account), empty when there is none
