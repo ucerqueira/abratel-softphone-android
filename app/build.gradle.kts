@@ -39,6 +39,8 @@ if (crashlyticsAvailable) {
 
 var gitVersion = "6.2.11"
 var gitBranch = ""
+// Abratel: commit (curto) e data do build, mostrados no "Sobre"
+var abratelCommit = ""
 try {
     val gitDescribe = ProcessBuilder()
         .command("git", "describe", "--abbrev=0")
@@ -63,6 +65,7 @@ try {
         .inputStream.bufferedReader().use(BufferedReader::readText)
         .trim()
     println("Git commit hash: $gitCommitHash")
+    abratelCommit = gitCommitHash
 
     gitBranch = ProcessBuilder()
         .command("git", "name-rev", "--name-only", "HEAD")
@@ -98,16 +101,15 @@ tasks.register("linphoneSdkSource") {
 }
 project.tasks.preBuild.dependsOn("linphoneSdkSource")
 
-// Abratel: version scheme. The upstream Linphone version stays as the base (6.2.11 -> 602011) and
-// abratelBuild is OUR build counter: bump it by 1 (never reuse or lower it) for every build that is
-// published to customers. versionCode = upstream code * 100 + abratelBuild (60201101, 60201102...),
-// which is always greater than the 602011 of the first builds, so it installs over them, and leaves
-// room for 99 Abratel builds per upstream version. When rebasing on a newer upstream version, update
-// upstreamVersionCode/upstreamVersionName and abratelBuild may restart at 1.
+// Abratel: version scheme. Since build 66 the version shown to people is just OUR build number
+// (versionName "66", "Abratel Phone 66"), the same number as the Windows app. abratelBuild is bumped by 1
+// (never reused or lowered) for every build that is published. versionCode = upstream code * 100 +
+// abratelBuild (60201166...) keeps growing so it installs over every earlier build. When rebasing on a
+// newer upstream version, versionCode must still grow: abratelBuild NEVER restarts.
 // portal.abratel.com.br/app/softphone-versao.json must announce this same versionCode.
 val upstreamVersionCode = 602011 // 6.02.011
 val upstreamVersionName = "6.2.11"
-val abratelBuild = 65 // motor próprio da Abratel (G.729, enxuto) a partir do build 50
+val abratelBuild = 66 // motor próprio da Abratel (G.729, enxuto) a partir do build 50
 
 android {
     namespace = "org.linphone"
@@ -118,7 +120,15 @@ android {
         minSdk = 28 // Android 9 (Pie)
         targetSdk = 37 // Android 17 (Cinnamon Bun)
         versionCode = upstreamVersionCode * 100 + abratelBuild // Abratel: see the scheme above
-        versionName = "$upstreamVersionName.$abratelBuild"
+        versionName = "$abratelBuild" // Abratel: integer only ("Abratel Phone 66")
+        buildConfigField("String", "ABRATEL_LINPHONE_VERSION", "\"$upstreamVersionName\"")
+        buildConfigField("String", "ABRATEL_COMMIT", "\"$abratelCommit\"")
+        buildConfigField(
+            "String",
+            "ABRATEL_BUILD_DATE",
+            "\"" + java.time.ZonedDateTime.now(java.time.ZoneOffset.UTC)
+                .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")) + " UTC\""
+        )
 
         manifestPlaceholders["appAuthRedirectScheme"] = packageName
 
