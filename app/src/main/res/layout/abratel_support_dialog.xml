@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Abratel: content of the "Suporte" dialog (AbratelSupportDialogFragment): subject, message, optional contact,
-     "send configuration and logs" (checked by default). Without a support key in this phone's activation only the
+<!-- Abratel: content of the "Suporte" dialog (AbratelSupportDialogFragment): subject, message, name and e-mail
+     (both mandatory since 66), optional phone; the configuration and logs always go. Without a support key in this phone's activation only the
      explanation and the "new activation" button are shown.
      Colours come from the dialog theme (Material surface colours) so it follows light and dark themes. -->
 <androidx.core.widget.NestedScrollView
@@ -136,6 +136,27 @@
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/abratel_support_email_layout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:hint="@string/abratel_support_email_hint"
+                app:boxStrokeColor="?attr/color_main1_500"
+                app:hintTextColor="?attr/color_main1_500">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/abratel_support_email"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/noto_sans"
+                    android:textSize="14sp"
+                    android:inputType="textEmailAddress"
+                    android:maxLength="120"
+                    android:maxLines="1" />
+
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/abratel_support_phone_layout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -156,16 +177,7 @@
 
             </com.google.android.material.textfield.TextInputLayout>
 
-            <com.google.android.material.checkbox.MaterialCheckBox
-                android:id="@+id/abratel_support_send_config"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:checked="true"
-                android:fontFamily="@font/noto_sans"
-                android:textSize="14sp"
-                android:text="@string/abratel_support_send_config"
-                app:buttonTint="?attr/color_main1_500" />
+            <!-- Abratel 66: the facts about the phone, the last dialed numbers and the settings (no passwords) always go, silently -->
 
 
         </LinearLayout>

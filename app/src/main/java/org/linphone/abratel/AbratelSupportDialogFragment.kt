@@ -1,11 +1,11 @@
 package org.linphone.abratel
 
 import android.app.Dialog
+import android.content.Context
 import android.content.DialogInterface
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
-import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.TextView
 import androidx.annotation.UiThread
@@ -24,6 +24,16 @@ import org.linphone.abratel.AbratelSupportViewModel.State
 class AbratelSupportDialogFragment : DialogFragment() {
     companion object {
         const val TAG = "AbratelSupportDialog"
+
+        private const val PREFS = "abratel"
+        private const val KEY_NAME = "support_name"
+        private const val KEY_EMAIL = "support_email"
+        private const val KEY_PHONE = "support_phone"
+
+        private val EMAIL_REGEX = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}$")
+
+        @androidx.annotation.AnyThread
+        fun isValidEmail(value: String): Boolean = EMAIL_REGEX.matches(value.trim())
 
         @UiThread
         fun show(fragmentManager: FragmentManager) {
@@ -46,8 +56,20 @@ class AbratelSupportDialogFragment : DialogFragment() {
         val inputLayout = view.findViewById<TextInputLayout>(R.id.abratel_support_message_layout)
         val input = view.findViewById<EditText>(R.id.abratel_support_message)
         val name = view.findViewById<EditText>(R.id.abratel_support_name)
+        val nameLayout = view.findViewById<TextInputLayout>(R.id.abratel_support_name_layout)
+        val email = view.findViewById<EditText>(R.id.abratel_support_email)
+        val emailLayout = view.findViewById<TextInputLayout>(R.id.abratel_support_email_layout)
         val phone = view.findViewById<EditText>(R.id.abratel_support_phone)
-        val sendConfig = view.findViewById<CheckBox>(R.id.abratel_support_send_config)
+        // Abratel 66: the last name / e-mail / phone are remembered (only filled when the field is still empty,
+        // the dialog saved state wins on rotation)
+        val prefs = requireContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (savedInstanceState == null) {
+            name.setText(prefs.getString(KEY_NAME, "").orEmpty())
+            email.setText(prefs.getString(KEY_EMAIL, "").orEmpty())
+            phone.setText(prefs.getString(KEY_PHONE, "").orEmpty())
+        }
+        name.doAfterTextChanged { nameLayout.error = null }
+        email.doAfterTextChanged { emailLayout.error = null }
         val progress = view.findViewById<View>(R.id.abratel_support_progress)
         val status = view.findViewById<TextView>(R.id.abratel_support_status)
         val error = view.findViewById<TextView>(R.id.abratel_support_error)
@@ -94,7 +116,7 @@ class AbratelSupportDialogFragment : DialogFragment() {
                 send.isEnabled = !sending && viewModel.hasKey.value == true &&
                     length >= AbratelSupportViewModel.MESSAGE_MIN_LENGTH &&
                     length <= AbratelSupportViewModel.MESSAGE_MAX_LENGTH
-                for (field in arrayOf(subject, input, name, phone, sendConfig)) field.isEnabled = !sending
+                for (field in arrayOf(subject, input, name, email, phone)) field.isEnabled = !sending
                 // Key refused by the portal (the phone was activated again elsewhere): same way out
                 val keyRefused = state is State.Failed && state.message?.contains("ativad", ignoreCase = true) == true
                 noKey.visibility = if ((withoutKey || keyRefused) && !done) View.VISIBLE else View.GONE
@@ -113,12 +135,34 @@ class AbratelSupportDialogFragment : DialogFragment() {
             }
 
             send.setOnClickListener {
+                // Abratel 66: name and e-mail are mandatory (the portal requires them from the app 65 on)
+                val typedName = name.text?.toString().orEmpty().trim()
+                val typedEmail = email.text?.toString().orEmpty().trim()
+                val typedPhone = phone.text?.toString().orEmpty().trim()
+                var ok = true
+                if (typedName.isEmpty()) {
+                    nameLayout.error = getString(R.string.abratel_support_name_required)
+                    ok = false
+                }
+                if (!isValidEmail(typedEmail)) {
+                    emailLayout.error = getString(R.string.abratel_support_email_invalid)
+                    ok = false
+                }
+                if (!ok) {
+                    (if (typedName.isEmpty()) name else email).requestFocus()
+                    return@setOnClickListener
+                }
+                prefs.edit()
+                    .putString(KEY_NAME, typedName)
+                    .putString(KEY_EMAIL, typedEmail)
+                    .putString(KEY_PHONE, typedPhone)
+                    .apply()
                 viewModel.send(
                     subject.text?.toString().orEmpty(),
                     input.text?.toString().orEmpty(),
-                    name.text?.toString().orEmpty(),
-                    phone.text?.toString().orEmpty(),
-                    sendConfig.isChecked
+                    typedName,
+                    typedEmail,
+                    typedPhone
                 )
             }
             input.doAfterTextChanged { render() }

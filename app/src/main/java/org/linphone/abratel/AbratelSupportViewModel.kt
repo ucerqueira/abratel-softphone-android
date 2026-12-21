@@ -20,14 +20,16 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.linphone.BuildConfig
 import org.linphone.LinphoneApplication.Companion.coreContext
+import org.linphone.core.Call
 import org.linphone.core.Core
 import org.linphone.core.RegistrationState
 import org.linphone.core.tools.Log
 
 // Abratel: "Suporte" form of the side menu, opens a ticket in the portal (POST /app/suporte).
-// Sent: subject, message, optional contact name/phone, a few facts about the phone and, only when the user keeps
-// "send configuration and logs" checked, the app configuration (passwords, keys and tokens removed here, before
-// anything leaves the phone) and the latest app log (gzip). Never the SIP password.
+// Sent: subject, message, contact name and e-mail (mandatory since 66), optional phone, a few facts about the phone
+// (extension/device, accounts, app and Android version, last 30 dialed numbers) and, always, the app configuration
+// (passwords, keys and tokens removed here, before anything leaves the phone) and the latest app log (gzip).
+// Never the SIP password.
 // The support key comes from the activation ([abratel] suporte_chave) and is never logged.
 class AbratelSupportViewModel : ViewModel() {
     companion object {
@@ -120,9 +122,10 @@ class AbratelSupportViewModel : ViewModel() {
     }
 
     @UiThread
-    fun send(subject: String, text: String, contactName: String, contactPhone: String, sendConfig: Boolean) {
+    fun send(subject: String, text: String, contactName: String, contactEmail: String, contactPhone: String) {
         val message = text.trim()
         if (message.length < MESSAGE_MIN_LENGTH || message.length > MESSAGE_MAX_LENGTH) return
+        if (contactName.isBlank() || contactEmail.isBlank()) return
         if (state.value is State.Sending || state.value is State.Done) return
         state.value = State.Sending
 
@@ -130,9 +133,15 @@ class AbratelSupportViewModel : ViewModel() {
         coreContext.postOnCoreThread { core ->
             val key = getSupportKey(core)
             val account = AbratelManualAccounts.abratelAccount(core) // never a manual account
+            val extension = AbratelPortal.extensionFromUsername(account?.params?.identityAddress?.username)
+            // Abratel 66: same facts as the Windows app ("versao" is the integer version, the portal requires the
+            // contact name and e-mail from 65 on), plus the accounts and the last 30 dialed numbers
             val info = JSONObject()
-            info.put("ramal", AbratelPortal.extensionFromUsername(account?.params?.identityAddress?.username))
-            info.put("app", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+            info.put("ramal", extension)
+            info.put("dispositivo", account?.params?.identityAddress?.username.orEmpty())
+            info.put("app", BuildConfig.VERSION_NAME)
+            info.put("versao", BuildConfig.VERSION_NAME)
+            info.put("versionCode", BuildConfig.VERSION_CODE)
             info.put("android", Build.VERSION.RELEASE.orEmpty())
             info.put("aparelho", "${Build.MANUFACTURER} ${Build.MODEL}")
             info.put("registrado", account?.state == RegistrationState.Ok)
@@ -141,23 +150,74 @@ class AbratelSupportViewModel : ViewModel() {
                 account != null && core.isPushNotificationAvailable && account.params.pushNotificationAllowed
             )
             info.put("rede", getNetworkType(context))
+            info.put("contas", accountsInfo(core))
+            info.put("discados", lastDialed(core, 30))
             val body = JSONObject()
             body.put("chave", key)
             body.put("assunto", subject.trim().take(80))
             body.put("mensagem", message)
-            body.put("contato", JSONObject().put("nome", contactName.trim().take(60)).put("telefone", contactPhone.trim().take(20)))
+            val contact = JSONObject().put("nome", contactName.trim().take(60)).put("email", contactEmail.trim().take(120))
+            if (contactPhone.isNotBlank()) contact.put("telefone", contactPhone.trim().take(20))
+            body.put("contato", contact)
             body.put("plataforma", "android")
             body.put("info", info)
-            body.put("enviarConfig", sendConfig)
-            val config = if (sendConfig) core.config.dump().orEmpty() else ""
+            body.put("enviarConfig", true)
+            val config = core.config.dump().orEmpty()
 
             viewModelScope.launch(Dispatchers.IO) {
-                if (sendConfig) {
-                    body.put("anexos", buildAttachments(context, config))
-                }
+                body.put("anexos", buildAttachments(context, config))
                 state.postValue(post(body.toString()))
             }
         }
+    }
+
+    // Every account of the app: name shown, user, domain, registered (never a password)
+    @WorkerThread
+    private fun accountsInfo(core: Core): JSONArray {
+        val list = JSONArray()
+        for (account in core.accountList) {
+            val identity = account.params.identityAddress ?: continue
+            list.put(
+                JSONObject()
+                    .put("nome", identity.displayName.orEmpty().ifEmpty { identity.username.orEmpty() })
+                    .put("usuario", identity.username.orEmpty())
+                    .put("dominio", identity.domain.orEmpty())
+                    .put("registrado", account.state == RegistrationState.Ok)
+                    .put("padrao", core.defaultAccount == account)
+            )
+        }
+        return list
+    }
+
+    // Last outgoing calls, newest first: number, when (UTC, ISO 8601), duration (s) and how it ended
+    @WorkerThread
+    private fun lastDialed(core: Core, max: Int): JSONArray {
+        val list = JSONArray()
+        val iso = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US)
+        iso.timeZone = java.util.TimeZone.getTimeZone("UTC")
+        val logs = core.callLogs.filter { it.dir == Call.Dir.Outgoing }.sortedByDescending { it.startDate }
+        for (log in logs.take(max)) {
+            var status = when (log.status) {
+                Call.Status.Success -> "atendida"
+                Call.Status.Aborted -> "cancelada"
+                Call.Status.Missed -> "nao_atendida"
+                Call.Status.Declined -> "recusada"
+                Call.Status.EarlyAborted -> "cancelada_cedo"
+                Call.Status.AcceptedElsewhere -> "atendida_em_outro"
+                Call.Status.DeclinedElsewhere -> "recusada_em_outro"
+                else -> "outro"
+            }
+            val code = log.errorInfo?.protocolCode ?: 0
+            if (code >= 300) status += " ($code)"
+            list.put(
+                JSONObject()
+                    .put("numero", log.remoteAddress.username.orEmpty())
+                    .put("quando", iso.format(java.util.Date(log.startDate * 1000)))
+                    .put("duracao", log.duration)
+                    .put("status", status)
+            )
+        }
+        return list
     }
 
     @WorkerThread
