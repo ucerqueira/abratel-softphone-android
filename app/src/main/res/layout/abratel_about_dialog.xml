@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Abratel 66: "Sobre" (AbratelAboutDialogFragment), only the Abratel part: logo, "Abratel Phone 66", build date (UTC)
+     and commit. No Linphone base, licence or source code here. Colours from the dialog theme (light and dark). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:gravity="center_horizontal"
+    android:paddingStart="24dp"
+    android:paddingEnd="24dp"
+    android:paddingTop="24dp"
+    android:paddingBottom="8dp">
+
+    <ImageView
+        android:id="@+id/abratel_about_logo"
+        android:layout_width="88dp"
+        android:layout_height="88dp"
+        android:src="@drawable/abratel_logo"
+        android:importantForAccessibility="no" />
+
+    <TextView
+        android:id="@+id/abratel_about_name"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:fontFamily="@font/noto_sans_bold"
+        android:textSize="20sp"
+        android:textColor="?attr/colorOnSurface" />
+
+    <TextView
+        android:id="@+id/abratel_about_built"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:fontFamily="@font/noto_sans"
+        android:textSize="14sp"
+        android:textColor="?attr/colorOnSurfaceVariant" />
+
+    <TextView
+        android:id="@+id/abratel_about_commit"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:fontFamily="@font/noto_sans"
+        android:textSize="14sp"
+        android:textIsSelectable="true"
+        android:textColor="?attr/colorOnSurfaceVariant" />
+
+</LinearLayout>

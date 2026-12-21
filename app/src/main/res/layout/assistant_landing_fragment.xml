@@ -330,7 +330,7 @@
                     android:textColor="?attr/color_main2_500"
                     android:background="@drawable/squircle_transparent_button_background"
                     android:text="@string/abratel_assistant_manual_sip_account"
-                    android:visibility="@{viewModel.hideThirdPartyAccount ? View.GONE : View.VISIBLE}"
+                    android:visibility="gone"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/abratel_email_hint" />

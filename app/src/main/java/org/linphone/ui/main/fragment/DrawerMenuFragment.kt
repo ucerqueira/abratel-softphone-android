@@ -104,6 +104,12 @@ class DrawerMenuFragment : GenericMainFragment() {
             AbratelSupportDialogFragment.show(requireActivity().supportFragmentManager)
         }
 
+        // Abratel 66: "Sobre" (only the Abratel part: logo, version, build date and commit)
+        binding.setAbratelAboutClickListener {
+            (requireActivity() as MainActivity).closeDrawerMenu()
+            org.linphone.abratel.AbratelAboutDialogFragment.show(requireActivity().supportFragmentManager)
+        }
+
         binding.setQuitClickedListener {
             coreContext.stopKeepAliveService()
 
@@ -130,6 +136,13 @@ class DrawerMenuFragment : GenericMainFragment() {
                 intent.putExtra(AssistantActivity.MANUAL_ACCOUNT_EXTRA, true)
                 startActivity(intent)
                 (requireActivity() as MainActivity).closeDrawerMenu()
+            }
+        }
+
+        // Abratel 66: account tapped in the side menu: change the name shown in the app, or delete it
+        viewModel.abratelRenameAccountEvent.observe(viewLifecycleOwner) {
+            it.consume { model ->
+                org.linphone.abratel.AbratelAccountDialogs.showRename(requireActivity(), model)
             }
         }
 
