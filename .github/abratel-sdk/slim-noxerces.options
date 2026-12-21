@@ -1,0 +1,19 @@
+# Igual ao "slim" (QR code mantido) e ainda sem Xerces: sem conferência por servidor nem recibos de chat.
+-DENABLE_G729=ON
+# Codecs de vídeo por software (o grosso do peso do vídeo). H.264 por MediaCodec do aparelho continua existindo.
+-DENABLE_VPX=OFF
+-DENABLE_AV1=OFF
+# Gravação/leitura MKV
+-DENABLE_MKV=OFF
+# Chat em grupo / conferência por servidor (Flexisip) e criptografia de chat LIME
+-DENABLE_ADVANCED_IM=OFF
+-DENABLE_LIME_X3DH=OFF
+# LDAP (o preset do Android liga)
+-DENABLE_LDAP=OFF
+# Codecs de áudio que não usamos (ficam opus, PCMU, PCMA, G729; speex fica porque o speexdsp é o resampler/AEC)
+-DENABLE_GSM=OFF
+-DENABLE_BV16=OFF
+# ZRTP (fica SRTP/SDES e DTLS-SRTP)
+-DENABLE_ZRTP=OFF
+# Xerces (XML de conferência/chat: lista de participantes, CCMP, IMDN, "digitando"). É o maior pedaço do liblinphone.
+-DENABLE_XERCESC=OFF

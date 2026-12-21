@@ -1,0 +1,86 @@
+name: abratel-sdk
+
+# Compila o Linphone SDK da Abratel (G.729, enxuto: .github/abratel-sdk/slim-noxerces.options) com os ajustes da
+# Abratel no liblinphone (.github/abratel-sdk/abratel-patch-sdk.py, o mesmo do Windows) e guarda o
+# maven_repository.zip como release (pré-release) DESTE repositório, de onde o abratel-build.yml o baixa.
+# Roda quando os arquivos do SDK mudam ou à mão. Se a tag já existe, não recompila (troque SDK_TAG para gerar outro).
+on:
+  push:
+    branches: [abratel]
+    paths:
+      - '.github/abratel-sdk/**'
+      - '.github/workflows/abratel-sdk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  SDK_TAG: sdk-5.5.48-abratel2
+  SDK_REF: 687a2d1e8c40fa902984a1e18bf919a404808e22 # 5.5.48-pre.5+687a2d1e8, a mesma revisão do sdk-5.5.48-abratel1
+  CONFIG: slim-noxerces
+  ARCHS: arm64,armv7,x86_64
+
+jobs:
+  sdk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - name: Já existe?
+        id: existe
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$SDK_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $SDK_TAG já existe: nada a fazer"; echo "sim=1" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.existe.outputs.sim != '1'
+        with:
+          path: repo
+          sparse-checkout: .github
+      - name: Espaço em disco
+        if: steps.existe.outputs.sim != '1'
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /usr/local/lib/android \
+            /usr/local/share/boost /usr/share/swift /usr/local/share/powershell /usr/local/share/chromium \
+            /usr/lib/google-cloud-sdk /opt/az /opt/microsoft /usr/local/julia* /usr/share/miniconda
+          docker system prune -af >/dev/null 2>&1 || true
+          df -h / | tail -1; nproc; free -g | sed -n 2p
+      - uses: actions/cache@v4
+        if: steps.existe.outputs.sim != '1'
+        with:
+          path: ccache
+          key: ccache-sdk-${{ env.CONFIG }}-${{ github.run_id }}
+          restore-keys: ccache-sdk-${{ env.CONFIG }}-
+      - name: Compila o SDK (container debian:12, como a imagem bc-dev-android-r30)
+        if: steps.existe.outputs.sim != '1'
+        run: |
+          mkdir -p ccache
+          docker run --rm -v "$PWD:/work" -e CONFIG -e SDK_REF -e ARCHS debian:12 \
+            bash /work/repo/.github/abratel-sdk/build-in-container.sh
+      - name: Dono dos arquivos
+        if: always() && steps.existe.outputs.sim != '1'
+        run: sudo chown -R "$(id -u):$(id -g)" . ; df -h / | tail -1
+      - name: Release com o maven_repository.zip
+        if: steps.existe.outputs.sim != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          test -f maven_repository/org/linphone/linphone-sdk-android/maven-metadata.xml
+          zip -q -r maven_repository.zip maven_repository
+          sha256sum maven_repository.zip | tee maven_repository.zip.sha256
+          ls -la maven_repository.zip
+          {
+            echo "Linphone SDK Android compilado pela Abratel (GPLv3), usado para compilar o Abratel Phone."
+            echo
+            echo "- configuração: \`$CONFIG\` (.github/abratel-sdk/$CONFIG.options)"
+            echo "- ajustes da Abratel: .github/abratel-sdk/abratel-patch-sdk.py (conferência com duas chamadas ao mesmo número)"
+            echo "- arquiteturas: \`$ARCHS\`"
+            echo "- linphone-sdk: \`$SDK_REF\` ($(cat gitdescribe.txt)), versão maven \`$(cat linphonesdkversion.txt)\`"
+            echo "- run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID (commit $GITHUB_SHA)"
+            echo "- sha256: \`$(cut -d' ' -f1 maven_repository.zip.sha256)\`"
+          } > notas.md
+          gh release create "$SDK_TAG" maven_repository.zip report-*.txt --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "$SDK_TAG ($CONFIG)" --notes-file notas.md --prerelease
