@@ -4,6 +4,9 @@ import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsPlugin
 import com.google.gms.googleservices.GoogleServicesPlugin
 import java.io.BufferedReader
 import java.io.FileInputStream
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import java.util.Properties
 
 plugins {
@@ -39,8 +42,9 @@ if (crashlyticsAvailable) {
 
 var gitVersion = "6.2.11"
 var gitBranch = ""
-// Abratel: commit (curto) e data do build, mostrados no "Sobre"
+// Abratel: commit (curto) e data do build (UTC), mostrados no "Sobre"
 var abratelCommit = ""
+val abratelBuildDate: String = ZonedDateTime.now(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")) + " UTC"
 try {
     val gitDescribe = ProcessBuilder()
         .command("git", "describe", "--abbrev=0")
@@ -123,12 +127,7 @@ android {
         versionName = "$abratelBuild" // Abratel: integer only ("Abratel Phone 66")
         buildConfigField("String", "ABRATEL_LINPHONE_VERSION", "\"$upstreamVersionName\"")
         buildConfigField("String", "ABRATEL_COMMIT", "\"$abratelCommit\"")
-        buildConfigField(
-            "String",
-            "ABRATEL_BUILD_DATE",
-            "\"" + java.time.ZonedDateTime.now(java.time.ZoneOffset.UTC)
-                .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")) + " UTC\""
-        )
+        buildConfigField("String", "ABRATEL_BUILD_DATE", "\"$abratelBuildDate\"")
 
         manifestPlaceholders["appAuthRedirectScheme"] = packageName
 
