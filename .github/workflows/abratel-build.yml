@@ -19,8 +19,9 @@ env:
   # Linphone SDK compilado pela Abratel (G.729 + enxuto, config slim-noxerces do repositório
   # abratel-softphone-sdk-build). O maven_repository.zip fica como release PRIVADO deste repositório
   # (o GITHUB_TOKEN daqui não lê o outro repositório privado). Trocar de SDK = novo release + estas 2 linhas.
-  ABRATEL_SDK_TAG: sdk-5.5.48-abratel1
-  ABRATEL_SDK_SHA256: 'ff20b59a7c10fea93a3921482720f9a590768c8bea22a3c1fd6d424c80c8dafe'
+  # abratel2 (66): compilado aqui mesmo (abratel-sdk.yml) com o ajuste da conferência (duas chamadas ao mesmo número).
+  ABRATEL_SDK_TAG: sdk-5.5.48-abratel2
+  ABRATEL_SDK_SHA256: '1864a0f9e845cd692575a9721d950c688bb7f7c8035448ee71d6c68c95e5e1a0'
 
 jobs:
   build:
