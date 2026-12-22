@@ -134,6 +134,9 @@ class CoreContext
         MutableLiveData()
     }
 
+    // Abratel: a provisioning was applied, remove the duplicated extension once the Core is On
+    @Volatile private var abratelDedupePending = false
+
     val provisioningAppliedEvent: MutableLiveData<Event<Boolean>> by lazy {
         MutableLiveData()
     }
@@ -273,6 +276,12 @@ class CoreContext
             Log.i("$TAG Global state changed [$state]")
 
             if (state == GlobalState.On) {
+                // Abratel: the provisioning is applied while the Core is still starting, before the
+                // accounts are loaded: clean the duplicated copy of the extension now that they are
+                if (abratelDedupePending) {
+                    abratelDedupePending = false
+                    LinphoneUtils.abratelRemoveDuplicatedAccounts(core)
+                }
                 // Wait for GlobalState.ON as some settings modification won't be saved
                 // in RC file if Core isn't ON
                 onCoreStarted()
@@ -320,7 +329,9 @@ class CoreContext
 
             if (status == ConfiguringState.Successful) {
                 // Abratel: same extension scanned again into another slot → keep only the newest copy
+                // (again at GlobalState.On, when the accounts of the new config are loaded)
                 LinphoneUtils.abratelRemoveDuplicatedAccounts(core)
+                abratelDedupePending = true
                 val accounts = core.accountList
                 if (core.defaultAccount == null && accounts.isNotEmpty()) {
                     val firstAccount = accounts.firstOrNull()

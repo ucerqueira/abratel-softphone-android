@@ -95,15 +95,31 @@ class LinphoneUtils {
         // Abratel: after a provisioning, the same SIP identity may exist twice (same extension scanned again into a
         // new slot). Keep the newest one (last in the list) and remove the older copies.
         @WorkerThread
+        // Same extension (user@domain) activated again into another slot: keep only the newest account
+        // (the last one) and only its password. Linphone picks the FIRST matching auth info, so the old
+        // password left behind made the new account fail with "wrong password" too.
+        @WorkerThread
         fun abratelRemoveDuplicatedAccounts(core: Core) {
+            val key = { a: Address? -> if (a?.username.isNullOrEmpty()) null else "${a?.username}@${a?.domain}".lowercase() }
             val seen = HashSet<String>()
+            val dups = HashSet<String>()
             for (account in core.accountList.reversed()) {
-                val id = account.params.identityAddress?.asStringUriOnly() ?: continue
+                val id = key(account.params.identityAddress) ?: continue
                 if (!seen.add(id)) {
+                    dups.add(id)
                     if (core.defaultAccount == account) core.defaultAccount = null
-                    val auth = account.findAuthInfo()
+                    Log.w("[Linphone Utils] Abratel: removing duplicated account [$id]")
                     core.removeAccount(account)
-                    if (auth != null && core.accountList.none { it.params.identityAddress?.asStringUriOnly() == id }) core.removeAuthInfo(auth)
+                }
+            }
+            for (id in dups) {
+                val auths = core.authInfoList.filter { "${it.username}@${it.domain}".lowercase() == id }
+                // auth_info sections are loaded in order and the new activation wrote the last one
+                for (old in auths.dropLast(1)) core.removeAuthInfo(old)
+                val kept = core.accountList.find { key(it.params.identityAddress) == id }
+                if (kept != null) {
+                    if (core.defaultAccount == null) core.defaultAccount = kept
+                    kept.refreshRegister()
                 }
             }
         }
