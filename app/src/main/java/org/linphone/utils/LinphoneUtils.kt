@@ -98,7 +98,6 @@ class LinphoneUtils {
         // Same extension (user@domain) activated again into another slot: keep only the newest account
         // (the last one) and only its password. Linphone picks the FIRST matching auth info, so the old
         // password left behind made the new account fail with "wrong password" too.
-        @WorkerThread
         fun abratelRemoveDuplicatedAccounts(core: Core) {
             val key = { a: Address? -> if (a?.username.isNullOrEmpty()) null else "${a?.username}@${a?.domain}".lowercase() }
             val seen = HashSet<String>()
