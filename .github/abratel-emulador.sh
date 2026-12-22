@@ -583,7 +583,8 @@ PY
         foto tela71-sobre.png
         echo "== Sobre"
         textos_da_tela tela71-ui.xml
-        if grep -q 'text="Abratel Phone 66"' tela71-ui.xml 2>/dev/null; then echo "SOBRE: mostra Abratel Phone 66"; else echo "::error::o Sobre não mostra Abratel Phone 66"; SOBRE_FALHOU=1; fi
+        VB=$(sed -n 's/^val abratelBuild = \([0-9]*\).*/\1/p' app/build.gradle.kts 2>/dev/null); VB=${VB:-67}
+        if grep -q "text=\"Abratel Phone $VB\"" tela71-ui.xml 2>/dev/null; then echo "SOBRE: mostra Abratel Phone $VB"; else echo "::error::o Sobre não mostra Abratel Phone $VB"; SOBRE_FALHOU=1; fi
         if grep -q -i 'Baseado\|Linphone\|licen\|código-fonte\|codigo-fonte' tela71-ui.xml 2>/dev/null; then echo "::error::o Sobre fala de Linphone / licença / código-fonte"; SOBRE_FALHOU=1; else echo "SOBRE: sem Baseado no Linphone, licença ou código-fonte"; fi
         grep -q 'Compilado em ' tela71-ui.xml 2>/dev/null && grep -q 'text="commit ' tela71-ui.xml 2>/dev/null && echo "SOBRE: data do build e commit" || echo "::warning::o Sobre não mostra a data do build e o commit"
         toca "Fechar" || adb shell input keyevent KEYCODE_BACK
