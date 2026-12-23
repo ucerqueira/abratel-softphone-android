@@ -71,6 +71,12 @@ class AssistantActivity : GenericActivity() {
                 leaveAssistant()
             }
         }
+
+        // Abratel 68: a link of the portal is applied without restarting the Core
+        @WorkerThread
+        override fun onAccountAdded(core: Core, account: org.linphone.core.Account) {
+            if (core.globalState == GlobalState.On) leaveAssistant()
+        }
     }
 
     private lateinit var binding: AssistantActivityBinding
@@ -92,6 +98,7 @@ class AssistantActivity : GenericActivity() {
         binding = DataBindingUtil.setContentView(this, R.layout.assistant_activity)
         binding.lifecycleOwner = this
         setUpToastsArea(binding.toastsArea)
+        org.linphone.abratel.AbratelActivation.bind(this)
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.assistantNavContainer) { v, windowInsets ->
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())

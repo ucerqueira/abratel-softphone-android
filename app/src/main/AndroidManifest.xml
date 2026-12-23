@@ -50,9 +50,13 @@
     <!-- Simply to prevent "attributionTag  not declared in manifest of org.linphone" error in logs -->
     <attribution android:tag="@string/empty" android:label="@string/app_name" />
 
+    <!-- Abratel 68: allowBackup off. The Android backup (Google / "move to a new phone") brought back the whole
+         configuration on a "fresh" install: old extensions with passwords that no longer exist (the new
+         activation then failed with 401) and old choices such as "Record all calls". An extension is always
+         set up again by the activation link of the portal. -->
     <application
         android:name=".LinphoneApplication"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"

@@ -121,15 +121,23 @@ class QrCodeViewModel
                 core.nativePreviewWindowId = null
                 core.isVideoPreviewEnabled = false
                 core.isQrcodeVideoPreviewEnabled = false
-                core.provisioningUri = LinphoneUtils.abratelSlotUrl(core, url)
-
-                coreContext.postOnCoreThread { core ->
-                    Log.i("$TAG Stopping Core")
-                    core.stop()
-                    Log.i("$TAG Core has been stopped, restarting it")
-                    core.start()
-                    Log.i("$TAG Core has been restarted")
+                if (org.linphone.abratel.AbratelActivation.isPortalLink(url)) {
+                    // Abratel 68: applied by the app, without restarting the Core (waiting dialog on screen)
+                    org.linphone.abratel.AbratelActivation.start(url) { ok, errorMessage ->
+                        provisioningInProgress = false
+                        if (ok) {
+                            remoteProvisioningSuccessfulEvent.postValue(Event(true))
+                        } else {
+                            lastFailedUrl = url
+                            lastFailureTimestamp = System.currentTimeMillis()
+                            showRedToast(errorMessage, R.drawable.warning_circle)
+                            onErrorEvent.postValue(Event(true))
+                        }
+                    }
+                    return
                 }
+                // Any other link: the SDK applies it (Core restarted), the listener above follows it
+                org.linphone.abratel.AbratelActivation.start(url)
             }
         }
     }

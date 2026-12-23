@@ -379,6 +379,8 @@ class MainActivity : GenericActivity() {
             }
         }
 
+        org.linphone.abratel.AbratelActivation.bind(this)
+
         coreContext.provisioningAppliedEvent.observe(this) {
             it.consume {
                 Log.i("$TAG Remote provisioning was applied, checking if theme has changed")
@@ -1075,14 +1077,8 @@ class MainActivity : GenericActivity() {
             return
         }
 
-        coreContext.postOnCoreThread { core ->
-            core.provisioningUri = LinphoneUtils.abratelSlotUrl(core, url)
-            Log.w("$TAG Remote provisioning URL set to [$url], restarting Core now")
-            core.stop()
-            Log.i("$TAG Core has been stopped, let's restart it")
-            core.start()
-            Log.i("$TAG Core has been restarted")
-        }
+        // Abratel 68: waiting dialog from now until the extension answers (see AbratelActivation)
+        org.linphone.abratel.AbratelActivation.start(url)
     }
 
     private fun showAuthenticationRequestedDialog(identity: String) {

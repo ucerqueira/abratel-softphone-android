@@ -24,7 +24,14 @@ object AbratelHttp {
 
     // GET when jsonBody is null, POST otherwise. Throws on any network error or non HTTPS URL.
     @WorkerThread
-    fun request(url: String, jsonBody: String?, timeoutMs: Int, maxResponseChars: Int = MAX_RESPONSE_CHARS): Response {
+    fun request(
+        url: String,
+        jsonBody: String?,
+        timeoutMs: Int,
+        maxResponseChars: Int = MAX_RESPONSE_CHARS,
+        accept: String = "application/json",
+        userAgent: String? = null
+    ): Response {
         if (!url.startsWith("https://") && !isEmulatorTestUrl(url)) throw IllegalArgumentException("HTTPS only")
 
         val connection = URL(url).openConnection() as HttpURLConnection
@@ -33,7 +40,8 @@ object AbratelHttp {
             connection.readTimeout = timeoutMs
             connection.instanceFollowRedirects = false
             connection.useCaches = false
-            connection.setRequestProperty("Accept", "application/json")
+            connection.setRequestProperty("Accept", accept)
+            if (userAgent != null) connection.setRequestProperty("User-Agent", userAgent)
             if (jsonBody != null) {
                 connection.requestMethod = "POST"
                 connection.doOutput = true
