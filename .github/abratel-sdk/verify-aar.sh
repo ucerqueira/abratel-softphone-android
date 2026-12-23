@@ -42,6 +42,16 @@ done
     done
   done
 } | tee -a "$R"
+# Ajuste 2 da Abratel (conferência: entrada segue a taxa do decodificador) tem que estar em TODAS as ABIs
+{ echo; echo "== ajuste da conferência (taxa do decodificador) =="; } | tee -a "$R"
+conf=1
+for f in "$T"/jni/*/libmediastreamer2.so; do
+  a=$(strings -a "$f" | grep -c "Abratel: conference endpoint of stream" || true)
+  b=$(strings -a "$f" | grep -c "Abratel: decoder replaced by" || true)
+  echo "$(basename "$(dirname "$f")")/libmediastreamer2.so: conference endpoint=$a, decoder replaced=$b" | tee -a "$R"
+  [ "$a" -gt 0 ] && [ "$b" -gt 0 ] || conf=0
+done
 rm -rf "$T"
+if [ "$conf" != 1 ]; then echo "::error::ajuste da conferência (taxa do decodificador) NAO encontrado no libmediastreamer2.so"; exit 1; fi
 if [ "$ok" != 1 ]; then echo "::error::G.729 (bcg729) NAO encontrado nas bibliotecas do AAR"; exit 1; fi
 echo "G.729 presente: OK" | tee -a "$R"
