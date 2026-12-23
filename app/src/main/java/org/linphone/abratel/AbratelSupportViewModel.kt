@@ -28,7 +28,8 @@ import org.linphone.core.tools.Log
 // Abratel: "Suporte" form of the side menu, opens a ticket in the portal (POST /app/suporte).
 // Sent: subject, message, contact name and e-mail (mandatory since 66), optional phone, a few facts about the phone
 // (extension/device, accounts, app and Android version, last 30 dialed numbers) and, always, the app configuration
-// (passwords, keys and tokens removed here, before anything leaves the phone) and the latest app log (gzip).
+// (passwords, keys and tokens removed here, before anything leaves the phone). The app log is optional since 68
+// ("Also send the log", unticked by default): only its last 300 KB (gzip), cut at the start of a line.
 // Never the SIP password.
 // The support key comes from the activation ([abratel] suporte_chave) and is never logged.
 class AbratelSupportViewModel : ViewModel() {
@@ -43,7 +44,7 @@ class AbratelSupportViewModel : ViewModel() {
         // Portal limits: 4 attachments, 1.5 MB each, 3 MB in total (decoded)
         private const val MAX_CONFIG_BYTES = 512 * 1024
         private const val MAX_LOG_GZ_BYTES = 1300 * 1024
-        private const val MAX_LOG_TEXT_CHARS = 12 * 1024 * 1024
+        private const val MAX_LOG_TAIL_BYTES = 300 * 1024
 
         @WorkerThread
         fun getSupportKey(core: Core): String {
@@ -121,8 +122,18 @@ class AbratelSupportViewModel : ViewModel() {
         }
     }
 
+    // Only in the CI emulator test APK: a local mock instead of the portal (the real one opens real tickets)
+    @Volatile private var supportUrl = AbratelPortal.SUPPORT_URL
+
     @UiThread
-    fun send(subject: String, text: String, contactName: String, contactEmail: String, contactPhone: String) {
+    fun send(
+        subject: String,
+        text: String,
+        contactName: String,
+        contactEmail: String,
+        contactPhone: String,
+        withLog: Boolean
+    ) {
         val message = text.trim()
         if (message.length < MESSAGE_MIN_LENGTH || message.length > MESSAGE_MAX_LENGTH) return
         if (contactName.isBlank() || contactEmail.isBlank()) return
@@ -132,6 +143,10 @@ class AbratelSupportViewModel : ViewModel() {
         val context = coreContext.context
         coreContext.postOnCoreThread { core ->
             val key = getSupportKey(core)
+            if (BuildConfig.ABRATEL_TEST_HTTP) {
+                val test = core.config.getString("abratel", "teste_suporte_url", "").orEmpty().trim()
+                if (test.isNotEmpty()) supportUrl = test
+            }
             val account = AbratelManualAccounts.abratelAccount(core) // never a manual account
             val extension = AbratelPortal.extensionFromUsername(account?.params?.identityAddress?.username)
             // Abratel 66: same facts as the Windows app ("versao" is the integer version, the portal requires the
@@ -165,8 +180,17 @@ class AbratelSupportViewModel : ViewModel() {
             val config = core.config.dump().orEmpty()
 
             viewModelScope.launch(Dispatchers.IO) {
-                body.put("anexos", buildAttachments(context, config))
-                state.postValue(post(body.toString()))
+                val started = android.os.SystemClock.elapsedRealtime()
+                body.put("anexos", buildAttachments(context, config, withLog))
+                val built = android.os.SystemClock.elapsedRealtime()
+                val payload = body.toString()
+                val result = post(payload)
+                // Sizes and times only, never the content
+                Log.i(
+                    "$TAG Ticket: log ${if (withLog) "attached" else "not attached"}, payload [${payload.length}] characters, " +
+                        "attachments built in [${built - started}] ms, sent in [${android.os.SystemClock.elapsedRealtime() - built}] ms"
+                )
+                state.postValue(result)
             }
         }
     }
@@ -221,7 +245,7 @@ class AbratelSupportViewModel : ViewModel() {
     }
 
     @WorkerThread
-    private fun buildAttachments(context: Context, config: String): JSONArray {
+    private fun buildAttachments(context: Context, config: String, withLog: Boolean): JSONArray {
         val attachments = JSONArray()
         try {
             val sanitized = sanitizeConfig(config).toByteArray(Charsets.UTF_8)
@@ -236,16 +260,12 @@ class AbratelSupportViewModel : ViewModel() {
         } catch (e: Exception) {
             Log.w("$TAG Configuration not attached: ${e.javaClass.simpleName}")
         }
+        // Abratel 68: the log only goes when the user ticks "Also send the log", and only its end
+        if (!withLog) return attachments
         try {
-            val log = readLogs(context)
+            val log = readLogTail(context, MAX_LOG_TAIL_BYTES)
             if (log.isNotEmpty()) {
-                var text = scrubLog(log)
-                var gz = gzip(text)
-                // Keep the most recent part when it is too big for the portal
-                while (gz.size > MAX_LOG_GZ_BYTES && text.length > 1024) {
-                    text = text.substring(text.length / 2)
-                    gz = gzip(text)
-                }
+                val gz = gzip(scrubLog(log))
                 if (gz.size <= MAX_LOG_GZ_BYTES) {
                     attachments.put(
                         JSONObject().put("nome", "log.gz")
@@ -260,27 +280,39 @@ class AbratelSupportViewModel : ViewModel() {
         return attachments
     }
 
-    // App log files (log collection in the app files folder), oldest first, at most the last 12 M characters
+    // The last maxBytes of the app log (log collection in the app files folder): the newest file and, when it is
+    // shorter than that, the end of the one before it. Each piece starts at the beginning of a line.
     @WorkerThread
-    private fun readLogs(context: Context): String {
+    private fun readLogTail(context: Context, maxBytes: Int): String {
         val files = context.filesDir.listFiles { file -> file.isFile && file.name.endsWith(".log") }
-            .orEmpty().sortedBy { it.lastModified() }
-        if (files.isEmpty()) return ""
-        val text = StringBuilder()
+            .orEmpty().sortedByDescending { it.lastModified() }
+        val pieces = ArrayList<String>()
+        var left = maxBytes
         for (file in files) {
-            text.append("===== ").append(file.name).append(" =====\n")
-            text.append(readTail(file, MAX_LOG_TEXT_CHARS))
-            if (text.length > MAX_LOG_TEXT_CHARS) text.delete(0, text.length - MAX_LOG_TEXT_CHARS)
+            if (left < 1024) break
+            val piece = tailAtLineStart(file, left)
+            if (piece.isEmpty()) continue
+            pieces.add(0, "===== " + file.name + " =====\n" + piece)
+            left -= piece.length
         }
-        return text.toString()
+        return pieces.joinToString("\n")
     }
 
     @WorkerThread
-    private fun readTail(file: File, maxBytes: Int): String {
+    private fun tailAtLineStart(file: File, maxBytes: Int): String {
         val length = file.length()
-        file.inputStream().use { input ->
-            if (length > maxBytes) input.skip(length - maxBytes)
-            return input.readBytes().toString(Charsets.UTF_8)
+        java.io.RandomAccessFile(file, "r").use { input ->
+            val start = if (length > maxBytes) length - maxBytes else 0L
+            input.seek(start)
+            val bytes = ByteArray((length - start).toInt())
+            input.readFully(bytes)
+            var from = 0
+            if (start > 0) {
+                // Cut in the middle of a line: drop what is left of it
+                while (from < bytes.size && bytes[from] != '\n'.code.toByte()) from++
+                from = if (from < bytes.size) from + 1 else 0
+            }
+            return String(bytes, from, bytes.size - from, Charsets.UTF_8)
         }
     }
 
@@ -295,7 +327,7 @@ class AbratelSupportViewModel : ViewModel() {
     private fun post(payload: String): State {
         try {
             // Never log the payload, it contains the support key
-            val response = AbratelHttp.request(AbratelPortal.SUPPORT_URL, payload, TIMEOUT_MS)
+            val response = AbratelHttp.request(supportUrl, payload, TIMEOUT_MS)
             val json = try {
                 JSONObject(response.body)
             } catch (e: Exception) {

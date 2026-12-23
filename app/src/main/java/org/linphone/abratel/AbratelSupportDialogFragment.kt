@@ -70,7 +70,12 @@ class AbratelSupportDialogFragment : DialogFragment() {
         }
         name.doAfterTextChanged { nameLayout.error = null }
         email.doAfterTextChanged { emailLayout.error = null }
-        val progress = view.findViewById<View>(R.id.abratel_support_progress)
+        // Abratel 68: centred "sending" notice in place of the form, and the optional log (off by default)
+        val sendingView = view.findViewById<View>(R.id.abratel_support_sending)
+        sendingView.findViewById<TextView>(R.id.abratel_wait_title).setText(R.string.abratel_support_sending_title)
+        sendingView.findViewById<TextView>(R.id.abratel_wait_subtitle).setText(R.string.abratel_support_sending_subtitle)
+        val sendLog = view.findViewById<android.widget.CheckBox>(R.id.abratel_support_send_log)
+        val scroll = view as? androidx.core.widget.NestedScrollView
         val status = view.findViewById<TextView>(R.id.abratel_support_status)
         val error = view.findViewById<TextView>(R.id.abratel_support_error)
         inputLayout.counterMaxLength = AbratelSupportViewModel.MESSAGE_MAX_LENGTH
@@ -120,9 +125,12 @@ class AbratelSupportDialogFragment : DialogFragment() {
                 // Key refused by the portal (the phone was activated again elsewhere): same way out
                 val keyRefused = state is State.Failed && state.message?.contains("ativad", ignoreCase = true) == true
                 noKey.visibility = if ((withoutKey || keyRefused) && !done) View.VISIBLE else View.GONE
-                form.visibility = if (done || withoutKey) View.GONE else View.VISIBLE
+                form.visibility = if (done || withoutKey || sending) View.GONE else View.VISIBLE
+                sendLog.isEnabled = !sending
                 extension.visibility = if (done || extension.text.isNullOrEmpty()) View.GONE else View.VISIBLE
-                progress.visibility = if (sending) View.VISIBLE else View.GONE
+                sendingView.visibility = if (sending) View.VISIBLE else View.GONE
+                // The notice, the ticket number and the error are at the top: never below the fold
+                if (sending || done || state is State.Failed) scroll?.post { scroll.scrollTo(0, 0) }
 
                 if (state is State.Done) {
                     status.text = getString(R.string.abratel_support_done, state.ticketNumber)
@@ -152,6 +160,7 @@ class AbratelSupportDialogFragment : DialogFragment() {
                     (if (typedName.isEmpty()) name else email).requestFocus()
                     return@setOnClickListener
                 }
+                send.isEnabled = false
                 prefs.edit()
                     .putString(KEY_NAME, typedName)
                     .putString(KEY_EMAIL, typedEmail)
@@ -162,7 +171,8 @@ class AbratelSupportDialogFragment : DialogFragment() {
                     input.text?.toString().orEmpty(),
                     typedName,
                     typedEmail,
-                    typedPhone
+                    typedPhone,
+                    sendLog.isChecked
                 )
             }
             input.doAfterTextChanged { render() }

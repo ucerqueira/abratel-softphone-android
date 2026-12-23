@@ -27,6 +27,25 @@
             android:textColor="?attr/colorOnSurfaceVariant"
             android:visibility="gone" />
 
+        <!-- Abratel 68: at the top, the bottom of the form is below the fold on a phone -->
+        <TextView
+            android:id="@+id/abratel_support_error"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:fontFamily="@font/noto_sans"
+            android:textSize="14sp"
+            android:textColor="?attr/colorError"
+            android:visibility="gone" />
+
+        <!-- Abratel 68: while the ticket is sent the form gives place to this centred notice -->
+        <include
+            android:id="@+id/abratel_support_sending"
+            layout="@layout/abratel_wait_view"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
+
         <LinearLayout
             android:id="@+id/abratel_support_no_key"
             android:layout_width="match_parent"
@@ -178,18 +197,20 @@
             </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Abratel 66: the facts about the phone, the last dialed numbers and the settings (no passwords) always go, silently -->
+            <!-- Abratel 68: the log is optional (off by default: it made the sending slow) -->
+            <com.google.android.material.checkbox.MaterialCheckBox
+                android:id="@+id/abratel_support_send_log"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:checked="false"
+                android:fontFamily="@font/noto_sans"
+                android:textSize="14sp"
+                android:text="@string/abratel_support_send_log"
+                app:buttonTint="?attr/color_main1_500" />
 
 
         </LinearLayout>
-
-        <com.google.android.material.progressindicator.LinearProgressIndicator
-            android:id="@+id/abratel_support_progress"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:indeterminate="true"
-            android:visibility="gone"
-            app:indicatorColor="?attr/color_main1_500" />
 
         <TextView
             android:id="@+id/abratel_support_status"
@@ -199,16 +220,6 @@
             android:fontFamily="@font/noto_sans"
             android:textSize="15sp"
             android:textColor="?attr/colorOnSurface"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/abratel_support_error"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:fontFamily="@font/noto_sans"
-            android:textSize="14sp"
-            android:textColor="?attr/colorError"
             android:visibility="gone" />
 
     </LinearLayout>
