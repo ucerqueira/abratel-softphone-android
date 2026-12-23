@@ -43,7 +43,7 @@ adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 25
 foto tela2-primeira-tela.png
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml tela2-ui.xml || true
+adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml tela2-ui.xml || true
 # Nunca deixa o link de provisionamento (uso único) aparecer em log, logcat ou dump de tela
 limpa() {
   if [ -n "$PROV_URL" ]; then
@@ -53,7 +53,7 @@ limpa() {
 }
 textos_da_tela() {
   # $1 = arquivo de destino do dump
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "$1" >/dev/null 2>&1 || return 0
+  adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "$1" >/dev/null 2>&1 || return 0
   limpa "$1"
   grep -o 'text="[^"]\+"' "$1" | sed 's/^text=//' | sort -u | head -60
 }
@@ -113,7 +113,7 @@ fi
 # a não ser o app cair (verificado abaixo, no logcat completo).
 toca() {
   # $1 = texto exato do elemento na tela (sem nenhum com esse texto, vale a descrição do elemento: botões só com ícone)
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml toque-ui.xml >/dev/null 2>&1 || return 1
+  adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml toque-ui.xml >/dev/null 2>&1 || return 1
   XY=$(python3 -c '
 import re, sys
 alvo = sys.argv[1]
@@ -235,7 +235,7 @@ JSON
     adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
     sleep 15
     foto tela13-reaberto.png
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml tela13-ui.xml >/dev/null 2>&1 || true
+    adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml tela13-ui.xml >/dev/null 2>&1 || true
     if grep -q 'text="#"' tela13-ui.xml 2>/dev/null; then
       echo "REABERTURA: abriu na aba Discar (estava em Contatos)"
     else
@@ -298,7 +298,7 @@ JSON
     # Build 66: só contas da Abratel (sem "Adicionar conta manual"); as funções abaixo são usadas pelo resto do teste
     # Toca no elemento pelo id (sem o pacote). $2 (opcional) = texto de um elemento: escolhe o id na mesma altura dele
     toca_id() {
-      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml toque-ui.xml >/dev/null 2>&1 || return 1
+      adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml toque-ui.xml >/dev/null 2>&1 || return 1
       XY=$(python3 -c '
 import re, sys
 alvo = sys.argv[1]; perto = sys.argv[2] if len(sys.argv) > 2 else ""
@@ -769,7 +769,7 @@ adb shell dumpsys notification --noredact 2>/dev/null | grep "NotificationRecord
 if [ "$(notif_keepalive)" -ge 1 ]; then
   adb shell cmd statusbar expand-notifications; sleep 4
   foto tela15-notificacao.png
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml tela15-ui.xml >/dev/null 2>&1 || true
+  adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml tela15-ui.xml >/dev/null 2>&1 || true
   XY=$(python3 -c '
 import re, sys
 for alvo in ("Ready to receive calls", "Ativo para receber chamadas", "Abratel Phone"):

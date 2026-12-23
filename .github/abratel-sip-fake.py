@@ -21,6 +21,7 @@ HTTP:
   GET  /app/sp/<64 hex>   XML de ativacao como o do portal (auth_info_0 com ha1 + proxy_0); 3 entregas, depois 410;
                            token desconhecido: 410
   GET  /senha?usuario=928_app&v=...   senha que o REGISTER passa a exigir
+  GET  /desligar          o servidor desliga (BYE) as chamadas em curso
   GET  /audio             JSON por chamada: destino, modo, Hz do tom recebido (pelo periodo), pacotes
   GET  /estado            JSON: registros aceitos / recusados, chamadas, direcoes vistas nos re-INVITE
   POST /app/suporte?atraso=<s>   recebe o formulario de Suporte (nunca o portal de verdade) e lista os anexos
@@ -181,6 +182,28 @@ def resumo(call_id):
 
 encerradas = []
 
+
+def desligar_todas():
+    """O servidor desliga (BYE) todas as chamadas em curso: o teste nao depende de tocar na tela da chamada."""
+    n = 0
+    for st in list(estado.values()):
+        para = st["para"] if "tag=" in st["para"] else st["para"] + ";tag=abratelci"
+        msg = "\r\n".join([
+            "BYE %s SIP/2.0" % st["contato"],
+            "Via: SIP/2.0/UDP %s:%d;branch=z9hG4bKbye%d;rport" % (IP_SDP, PORTA_SIP, random.randint(100000, 999999)),
+            "Max-Forwards: 70",
+            "From: %s" % para,
+            "To: %s" % st["de"],
+            "Call-ID: %s" % st["call_id"],
+            "CSeq: 100 BYE",
+            "Content-Length: 0",
+        ]) + "\r\n\r\n"
+        sock.sendto(msg.encode(), st["addr"])
+        registra("BYE enviado pelo servidor para a chamada %s" % st["destino"])
+        resumo(st["call_id"])
+        n += 1
+    return n
+
 # ------------------------------------------------------------------------------------------------------------ SIP
 
 
@@ -270,7 +293,10 @@ def answer_invite(addr, lines, text, first):
         RTP_SOCKS[porta] = rtp
         threading.Thread(target=rtp_listener, args=(porta, rtp), daemon=True).start()
         chamadas[call_id] = porta
-        estado[porta] = {"call_id": call_id, "modo": modo, "destino": destino, "audio": {}, "hz": hz}
+        m_ct = re.search(r"<([^>]+)>", header(lines, "contact", "m"))
+        estado[porta] = {"call_id": call_id, "modo": modo, "destino": destino, "audio": {}, "hz": hz, "addr": addr,
+                         "de": header(lines, "from", "f"), "para": header(lines, "to", "t"),
+                         "contato": m_ct.group(1) if m_ct else "sip:%s:%d" % addr}
         registra("INVITE para %s: modo %s, RTP na porta %d, oferta: %s" % (
             destino, modo, porta, ", ".join("%d=%s" % kv for kv in sorted(oferta.items()))))
     porta = chamadas[call_id]
@@ -403,6 +429,8 @@ class Portal(http.server.BaseHTTPRequestHandler):
             senhas[q.get("usuario", "928_app")] = q["v"]
             registra("SENHA do usuario %s trocada no servidor (o REGISTER passa a exigir a nova)" % q.get("usuario", "928_app"))
             return self._fim(200, "ok", "text/plain")
+        if u.path == "/desligar":
+            return self._fim(200, str(desligar_todas()), "text/plain")
         if u.path == "/audio":
             vivas = [{"destino": st["destino"], "modo": st["modo"], "hzp": tom_hz_periodo(st), "pcmu": st["audio"].get(0, 0),
                       "pacotes": sum(st["audio"].values())} for st in list(estado.values())]

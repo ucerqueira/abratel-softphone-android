@@ -206,7 +206,7 @@ object AbratelActivation {
                     return@postOnCoreThread
                 }
                 pendingAccount = account
-                if (account.state != RegistrationState.Progress) {
+                if (account.state == RegistrationState.Ok || account.state == RegistrationState.Failed) {
                     // Account updated in place (same server, new password): nothing else would make it register again
                     account.refreshRegister()
                 }

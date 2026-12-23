@@ -178,17 +178,33 @@ abre_menu_lateral && { foto tela94-menu-contas-estado.png; textos_da_tela tela94
 # tom de 400 Hz). Conferência -> 4486 (ocupado: tem que VOLTAR sozinho à chamada 1). Conferência -> 4005 (só PCMU):
 # quando atende, junta sozinho; o servidor mede o tom que o app repassa da chamada 1 para a 4005 (tem que ser 400 Hz;
 # com o defeito do SDK chegava muito mais agudo).
+# A tela da chamada em curso não dá "dump" (o uiautomator nunca a vê parada): nela os toques são por posição, medidos
+# na foto do emulador (tela95), e o que prova cada passo é o log do app e o do servidor de teste.
+toque68() { adb shell input tap $(( LARG * $1 / 1000 )) $(( ALT * $2 / 1000 )); sleep 2; }
+CONF68="625 894"      # botão Conference com o painel aberto
+conferencia68() {
+  # abre o painel, toca em Conference e confere no log que o botão armou a conferência
+  local i
+  for i in 1 2 3; do
+    sobe_painel68
+    toque68 $CONF68
+    espera_log68 "auto conference: armed" 4 && return 0
+  done
+  return 1
+}
 disca68() {
   # digita na tela "Nova chamada" da chamada em curso e liga
-  toca_id search_bar >/dev/null 2>&1 || true
+  foto "tela96-conferencia-discar-$1-antes.png"
+  if toca_id search_bar >/dev/null 2>&1; then echo "   (tela de discar: dump ok)"; else echo "   (tela de discar: sem dump, toque por posição)"; toque68 500 190; fi
   adb shell input text "$1"; sleep 2
   foto "tela96-conferencia-discar-$1.png"
-  textos_da_tela "tela96-$1-ui.xml" >/dev/null
+  textos_da_tela "tela96-$1-ui.xml" | head -12
   if ! toca "Starts a call" >/dev/null 2>&1; then
     fecha_teclado
     toca_id show_numpad >/dev/null 2>&1 || toca "Show numpad" >/dev/null 2>&1 || true
     sleep 1
-    toca "Starts a call" >/dev/null 2>&1 || { adb shell input keyevent KEYCODE_ENTER; sleep 1; toca "sip:$1@10.0.2.2" >/dev/null 2>&1 || toca "$1" >/dev/null 2>&1 || true; }
+    foto "tela96-conferencia-discar-$1-teclado.png"
+    toca "Starts a call" >/dev/null 2>&1 || { adb shell input keyevent KEYCODE_ENTER; sleep 1; toca "$1" >/dev/null 2>&1 || true; }
   fi
 }
 no_app "MainActivity" || reabre
@@ -199,13 +215,9 @@ if toca "Starts a call" && espera_log68 "call state \[StreamsRunning\]" 25; then
   sleep 2
   sobe_painel68
   foto tela95-chamada-botoes.png
-  echo "== botões da chamada (painel aberto)"
-  textos_da_tela tela95-ui.xml
-  if grep -q 'text="Conference"' tela95-ui.xml 2>/dev/null; then
-    echo "CONFERÊNCIA 68: botão Conference na tela da chamada"
-    # a) segunda ponta ocupada -> volta sozinho à primeira
-    limpa_log68
-    toca "Conference"; sleep 2
+  # a) segunda ponta ocupada -> volta sozinho à primeira
+  if conferencia68; then
+    echo "CONFERÊNCIA 68: botão Conference na tela da chamada (tocado; o app armou a conferência)"
     disca68 4486
     if espera_log68 "auto conference: dialing the second party" 12 && espera_log68 "auto conference: second party not reached" 25; then
       sleep 6
@@ -220,48 +232,49 @@ if toca "Starts a call" && espera_log68 "call state \[StreamsRunning\]" 25; then
       erro68 "o botão Conferência não discou para a segunda ponta / não tratou a ponta ocupada"
     fi
     foto tela97-voltou-a-primeira.png
-    textos_da_tela tela97-ui.xml >/dev/null
     # b) segunda ponta atende -> junta sozinho
-    grep -q 'text="Conference"' tela97-ui.xml 2>/dev/null || { sobe_painel68; }
     limpa_log68
-    toca "Conference"; sleep 2
-    disca68 4005
-    if espera_log68 "auto conference: second party answered" 30; then
-      echo "CONFERÊNCIA 68: a segunda ponta atendeu e as chamadas foram juntadas sozinhas"
-      sleep 12
-      foto tela98-conferencia.png
-      echo "== tela da conferência"
-      textos_da_tela tela98-ui.xml
-      adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "auto conference: .*\|call state .*" | sed 's/^/   /' | tail -20
-      echo "== áudio no servidor de teste (tom recebido do app, por chamada)"; portal68 /audio; echo
-      HZ=$(json68 /audio '[c["hzp"] for c in d["vivas"] if c["destino"] == "4005"][0]')
-      PCM=$(json68 /audio '[c["pcmu"] for c in d["vivas"] if c["destino"] == "4005"][0]')
-      echo "TOM repassado pela conferência à chamada 4005: ${HZ:-?} Hz (a chamada 4910 manda 400 Hz em PCMU e recebe Opus); pacotes PCMU recebidos: ${PCM:-?}; SDK: ${ABRATEL_SDK_TAG:-?}"
-      if [ -z "$HZ" ] || [ "$HZ" = 0 ]; then
-        echo "::warning::o servidor não mediu tom na chamada 4005 (sem áudio no emulador?): a correção da voz acelerada não pôde ser medida"
-      elif [ "$HZ" -ge 380 ] && [ "$HZ" -le 420 ]; then
-        echo "CONFERÊNCIA 68: tom repassado em ~400 Hz (${HZ} Hz): sem voz acelerada com codec assimétrico"
-      elif [ "${ABRATEL_SDK_TAG:-}" = "sdk-5.5.48-abratel2" ]; then
-        echo "::warning::tom repassado em ${HZ} Hz com o SDK ANTIGO (abratel2): é o defeito da voz acelerada, medido antes da correção"
+    if conferencia68; then
+      disca68 4005
+      if espera_log68 "auto conference: second party answered" 30; then
+        echo "CONFERÊNCIA 68: a segunda ponta atendeu e as chamadas foram juntadas sozinhas"
+        sleep 12
+        foto tela98-conferencia.png
+        adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "auto conference: .*\|call state .*" | sed 's/^/   /' | tail -20
+        echo "== áudio no servidor de teste (tom recebido do app, por chamada)"; portal68 /audio; echo
+        HZ=$(json68 /audio '[c["hzp"] for c in d["vivas"] if c["destino"] == "4005"][0]')
+        PCM=$(json68 /audio '[c["pcmu"] for c in d["vivas"] if c["destino"] == "4005"][0]')
+        echo "TOM repassado pela conferência à chamada 4005: ${HZ:-?} Hz (a chamada 4910 manda 400 Hz em PCMU e recebe Opus); pacotes PCMU recebidos: ${PCM:-?}; SDK: ${ABRATEL_SDK_TAG:-?}"
+        if [ -z "$HZ" ] || [ "$HZ" = 0 ]; then
+          echo "::warning::o servidor não mediu tom na chamada 4005 (sem áudio no emulador?): a correção da voz acelerada não pôde ser medida"
+        elif [ "$HZ" -ge 380 ] && [ "$HZ" -le 420 ]; then
+          echo "CONFERÊNCIA 68: tom repassado em ~400 Hz (${HZ} Hz): sem voz acelerada com codec assimétrico"
+        elif [ "${ABRATEL_SDK_TAG:-}" = "sdk-5.5.48-abratel2" ]; then
+          echo "::warning::tom repassado em ${HZ} Hz com o SDK ANTIGO (abratel2): é o defeito da voz acelerada, medido antes da correção"
+        else
+          erro68 "tom repassado pela conferência em ${HZ} Hz (esperado ~400 Hz): voz acelerada"
+        fi
       else
-        erro68 "tom repassado pela conferência em ${HZ} Hz (esperado ~400 Hz): voz acelerada"
+        adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "auto conference: .*\|call state .*" | sed 's/^/   /' | tail -25
+        foto tela98-conferencia-falhou.png
+        erro68 "a segunda ponta não foi chamada / as chamadas não foram juntadas"
       fi
     else
-      adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "auto conference: .*\|call state .*" | sed 's/^/   /' | tail -25
-      foto tela98-conferencia-falhou.png
-      erro68 "a segunda ponta atendeu mas as chamadas não foram juntadas"
+      foto tela98-sem-botao.png
+      erro68 "na volta à primeira chamada o botão Conference não respondeu"
     fi
   else
-    erro68 "botão Conference não encontrado na tela da chamada"
+    erro68 "botão Conference não respondeu na tela da chamada (o app não armou a conferência)"
   fi
 else
   foto tela95-chamada-nao-completou.png
   erro68 "a chamada de teste (4910) não completou no emulador: botão Conferência e áudio da conferência não testados"
 fi
-for i in 1 2 3; do
-  adb shell dumpsys activity activities | grep -E "ResumedActivity" | grep -q "CallActivity" || break
-  adb shell input keyevent KEYCODE_ENDCALL; sleep 3
-done
+# Quem desliga é o servidor (BYE): a tecla ENDCALL do Android apaga a tela quando a chamada não é do sistema
+echo "chamadas desligadas pelo servidor: $(portal68 /desligar)"
+sleep 5
+adb shell input keyevent KEYCODE_WAKEUP; sleep 1
+foto tela98b-depois-de-desligar.png
 echo "== servidor de teste: chamadas"
 grep -h "INVITE\|ATENDIDA\|re-INVITE\|RESUMO\|TOM" sip-teste-68.log 2>/dev/null | tail -30
 reabre
