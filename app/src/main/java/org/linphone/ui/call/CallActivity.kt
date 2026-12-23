@@ -202,6 +202,17 @@ class CallActivity : GenericActivity() {
             }
         }
 
+        // Abratel 68: Conference button (merged by itself / back to the first call)
+        org.linphone.abratel.AbratelAutoConference.toastEvent.observe(this) {
+            it.consume { pair ->
+                if (pair.second) {
+                    showGreenToast(pair.first, R.drawable.users_three)
+                } else {
+                    showRedToast(pair.first, R.drawable.warning_circle)
+                }
+            }
+        }
+
         callViewModel.transferInProgressEvent.observe(this) {
             it.consume {
                 showGreenToast(

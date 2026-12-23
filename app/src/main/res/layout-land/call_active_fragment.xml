@@ -15,6 +15,9 @@
             name="newCallClickListener"
             type="View.OnClickListener" />
         <variable
+            name="abratelConferenceClickListener"
+            type="View.OnClickListener" />
+        <variable
             name="callsListClickListener"
             type="View.OnClickListener" />
         <variable
@@ -311,7 +314,8 @@
             bind:callsViewModel="@{callsViewModel}"
             bind:transferCallClickListener="@{transferCallClickListener}"
             bind:newCallClickListener="@{newCallClickListener}"
-            bind:callsListClickListener="@{callsListClickListener}"/>
+            bind:callsListClickListener="@{callsListClickListener}"
+            bind:abratelConferenceClickListener="@{abratelConferenceClickListener}"/>
 
         <include
             android:id="@+id/call_numpad"

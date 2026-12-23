@@ -14,6 +14,10 @@
         <variable
             name="callsListClickListener"
             type="View.OnClickListener" />
+        <!-- Abratel 68: "Conferência": dial a second party, merged by itself when it answers -->
+        <variable
+            name="abratelConferenceClickListener"
+            type="View.OnClickListener" />
         <variable
             name="viewModel"
             type="org.linphone.ui.call.viewmodel.CurrentCallViewModel" />
@@ -294,9 +298,40 @@
             android:paddingBottom="15dp"
             android:text="@string/call_action_record_call"
             android:labelFor="@id/record_call"
-            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/abratel_conference_label"
             app:layout_constraintStart_toEndOf="@id/pause_call_label"
             app:layout_constraintTop_toBottomOf="@id/record_call" />
+
+        <!-- Abratel 68: Conference (person-plus): opens the dial pad, the call in course waits on hold and the two
+             are merged when the second party answers (AbratelAutoConference) -->
+        <ImageView
+            android:id="@+id/abratel_conference"
+            android:onClick="@{abratelConferenceClickListener}"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/call_button_size"
+            android:layout_marginTop="@dimen/call_extra_button_top_margin"
+            android:padding="@dimen/call_button_icon_padding"
+            android:background="@drawable/in_call_button_background_red"
+            android:src="@drawable/user_plus"
+            android:contentDescription="@string/abratel_call_action_conference"
+            app:tint="@color/in_call_button_tint_color"
+            app:layout_constraintDimensionRatio="1:1"
+            app:layout_constraintEnd_toEndOf="@id/abratel_conference_label"
+            app:layout_constraintStart_toStartOf="@id/abratel_conference_label"
+            app:layout_constraintTop_toBottomOf="@id/main_actions" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            style="@style/in_call_extra_action_label_style"
+            android:id="@+id/abratel_conference_label"
+            android:onClick="@{abratelConferenceClickListener}"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:paddingBottom="15dp"
+            android:text="@string/abratel_call_action_conference"
+            android:labelFor="@id/abratel_conference"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toEndOf="@id/record_call_label"
+            app:layout_constraintTop_toBottomOf="@id/abratel_conference" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

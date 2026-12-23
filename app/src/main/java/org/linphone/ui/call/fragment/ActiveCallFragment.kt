@@ -233,6 +233,16 @@ class ActiveCallFragment : GenericCallFragment() {
             }
         }
 
+        // Abratel 68: Conference = dial a second party, merged by itself when it answers
+        binding.setAbratelConferenceClickListener {
+            if (findNavController().currentDestination?.id == R.id.activeCallFragment) {
+                org.linphone.abratel.AbratelAutoConference.arm()
+                val action =
+                    ActiveCallFragmentDirections.actionActiveCallFragmentToNewCallFragment()
+                findNavController().navigate(action)
+            }
+        }
+
         binding.setCallsListClickListener {
             if (findNavController().currentDestination?.id == R.id.activeCallFragment) {
                 val action =

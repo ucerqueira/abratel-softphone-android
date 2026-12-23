@@ -225,6 +225,12 @@ class NewCallFragment : GenericCallFragment() {
         }
     }
 
+    override fun onDestroyView() {
+        // Abratel 68: the Conference button was tapped but this screen was left without sending a number
+        org.linphone.abratel.AbratelAutoConference.disarmIfNothingDialed()
+        super.onDestroyView()
+    }
+
     override fun onPause() {
         super.onPause()
 
