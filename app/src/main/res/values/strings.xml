@@ -1192,4 +1192,28 @@
     <string name="abratel_support_email_hint">Your e-mail (for the reply)</string>
     <string name="abratel_support_name_required">Enter your name</string>
     <string name="abratel_support_email_invalid">Enter a valid e-mail</string>
+
+    <!-- Abratel 68 -->
+    <string name="abratel_activation_wait_title">Setting up the extension…</string>
+    <string name="abratel_activation_wait_subtitle">Please wait, it may take a few seconds. Do not close the app.</string>
+    <string name="abratel_activation_link_used">This link has already been used or has expired. Generate a new activation in the portal.</string>
+    <string name="abratel_activation_no_connection">Could not reach the portal. Check the internet and try again.</string>
+    <string name="abratel_activation_still_connecting">Extension set up. Still connecting: see the indicator at the top of the screen.</string>
+    <string name="abratel_activation_refused">The PABX refused the password of this extension. Generate a new activation in the portal.</string>
+    <string name="abratel_support_sending_title">Sending your ticket…</string>
+    <string name="abratel_support_sending_subtitle">Please wait</string>
+    <string name="abratel_support_send_log">Also send the log</string>
+    <string name="abratel_status_registered">Connected: ready to make and receive calls.</string>
+    <string name="abratel_status_connecting">Connecting…</string>
+    <string name="abratel_status_retrying">No answer from the PABX — trying again…</string>
+    <string name="abratel_status_no_internet">No internet</string>
+    <string name="abratel_status_refused">Password refused — set up the extension again</string>
+    <string name="abratel_status_disabled">Extension switched off on this phone</string>
+    <string name="abratel_status_description">Extension %1$s: %2$s</string>
+    <string name="abratel_status_dialog_title">Extension %s</string>
+    <string name="abratel_status_accounts">Accounts</string>
+    <string name="abratel_status_retry">Try now</string>
+    <string name="abratel_call_action_conference">Conference</string>
+    <string name="abratel_conference_not_answered">%s did not answer. Back to the previous call.</string>
+    <string name="abratel_conference_merged">Conference started</string>
 </resources>

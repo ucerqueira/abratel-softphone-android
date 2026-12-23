@@ -299,6 +299,8 @@ class CoreContext
         ) {
             // Abratel: always visible in logcat (SDK logs aren't in release builds), used by the emulator test
             android.util.Log.i(ABRATEL_LOGCAT_TAG, "registration state [$state]")
+            // Abratel 68: the activation waits for the answer of the PABX (waiting dialog on screen)
+            org.linphone.abratel.AbratelActivation.onRegistrationState(core, account, state)
             // Abratel: the registration is refreshed every few minutes, good moment to update the company
             // contacts when they are older than 30 minutes (no timer nor service of our own)
             if (state == RegistrationState.Ok) {
@@ -317,6 +319,7 @@ class CoreContext
                 // Abratel: provisioning links are one-time, never keep them to prevent the SDK
                 // from fetching them again at each start (accounts already stored in config are kept)
                 android.util.Log.i(ABRATEL_LOGCAT_TAG, "provisioning state [$status]")
+                org.linphone.abratel.AbratelActivation.onLegacyConfiguringDone(status == ConfiguringState.Successful)
                 if (!core.provisioningUri.isNullOrEmpty()) {
                     Log.i("$TAG Clearing one-time remote provisioning URI")
                     core.provisioningUri = null
@@ -377,6 +380,9 @@ class CoreContext
             Log.i(
                 "$TAG Call [${call.remoteAddress.asStringUriOnly()}] state changed [$currentState]"
             )
+            // Abratel 68: Conference button (second party answered -> merge, not reached -> back to the first call)
+            org.linphone.abratel.AbratelAutoConference.onCallStateChanged(core, call, currentState)
+            android.util.Log.i(ABRATEL_LOGCAT_TAG, "call state [$currentState] calls [${core.callsNb}] conference [${call.conference != null}]")
             when (currentState) {
                 Call.State.IncomingReceived -> {
                     // Abratel: "Aceitar chamada em espera" switched off: a second call while already in a call
@@ -819,6 +825,18 @@ class CoreContext
 
         // Abratel: push notifications (Firebase) for accounts registered on the Abratel PBX
         abratelEnablePushNotifications()
+
+        // Abratel 68: "Record all calls" is the user's choice only. It is switched off once (fresh install, update
+        // from an older build or settings restored from a backup of the phone); from then on what the user
+        // chooses in Settings is kept.
+        if (!core.config.getBool("app", "abratel_record_choice", false)) {
+            if (corePreferences.automaticallyStartCallRecording) {
+                Log.w("$TAG Abratel: automatic call recording switched off once (the user turns it on in Settings)")
+            }
+            corePreferences.automaticallyStartCallRecording = false
+            core.config.setBool("app", "abratel_record_choice", true)
+        }
+        android.util.Log.i(ABRATEL_LOGCAT_TAG, "auto record [${corePreferences.automaticallyStartCallRecording}]")
 
         // Abratel: no chat at all: the SDK refuses incoming messages (so no message notification can ever show
         // up) and the conversation shortcuts left by older builds are removed
@@ -1411,7 +1429,7 @@ class CoreContext
     // Abratel: the PBX wakes the phone through Firebase before ringing it, so accounts on the
     // push-compatible domains ([app] push_notification_domains) must advertise their push token
     @WorkerThread
-    private fun abratelEnablePushNotifications() {
+    fun abratelEnablePushNotifications() {
         for (account in core.accountList) {
             val params = account.params
             // Manual accounts (any SIP server, typed by hand) never get our push parameters, whatever their domain

@@ -751,6 +751,10 @@ XML
     echo "== portal de mentira (reenviar)"; cat reenviar-mock.log
     kill $SIP_RECUSA $MOCK $SERVIDOR 2>/dev/null || true; SERVIDOR=""
     reabre
+    # Build 68: ativação com senha antiga guardada, tela de espera, indicador de estado, botão Conferência (e o tom
+    # repassado na conferência), Suporte com log opcional, gravação automática desligada
+    adb logcat -d > logcat-antes-do-68.txt
+    . .github/abratel-emulador-68.sh
   else
     echo "::warning::a tela inicial não mostrou a aba Discar (conta fictícia não aplicada?)"
   fi
@@ -827,5 +831,6 @@ if grep -q "FATAL EXCEPTION" logcat*.txt; then echo "::error::o app caiu"; exit 
 adb shell dumpsys activity activities | grep -E "ResumedActivity" | grep -q $PKG || { echo "::error::o app não está na tela"; exit 1; }
 [ "$PROV_FALHOU" = 0 ] || exit 1
 [ "${SENHA_NO_LOG:-0}" = 0 ] || exit 1
+[ "${FALHOU_68:-0}" = 0 ] || exit 1
 [ "${SOBRE_FALHOU:-0}" = 0 ] || exit 1
 exit 0
