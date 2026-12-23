@@ -129,6 +129,13 @@ class AbratelSupportDialogFragment : DialogFragment() {
                 sendLog.isEnabled = !sending
                 extension.visibility = if (done || extension.text.isNullOrEmpty()) View.GONE else View.VISIBLE
                 sendingView.visibility = if (sending) View.VISIBLE else View.GONE
+                if (sending) {
+                    // Used by the emulator test (a screen with a spinning indicator can't be dumped)
+                    android.util.Log.i(
+                        "AbratelSoftphone",
+                        "support sending notice [shown] send enabled [${send.isEnabled}] form visible [${form.visibility == View.VISIBLE}]"
+                    )
+                }
                 // The notice, the ticket number and the error are at the top: never below the fold
                 if (sending || done || state is State.Failed) scroll?.post { scroll.scrollTo(0, 0) }
 

@@ -318,10 +318,13 @@ no_app "MainActivity" || reabre
 if suporte68 sem; then
   echo "SUPORTE 68: caixa do log ao abrir: checked=[$MARCADO]"
   [ "$MARCADO" = false ] && echo "SUPORTE 68: 'Also send the log' vem DESMARCADO" || erro68 "a caixa 'Also send the log' não veio desmarcada (checked=[$MARCADO])"
-  if grep -q 'Sending your ticket' tela100-sem-ui.xml 2>/dev/null; then echo "SUPORTE 68: aviso 'Sending your ticket…' no meio da tela enquanto envia"
-  else erro68 "o aviso 'Sending your ticket…' não apareceu durante o envio"; fi
-  grep -o '<node [^>]*text="S[Ee][Nn][Dd]"[^>]*>' tela100-sem-ui.xml 2>/dev/null | grep -o ' enabled="[a-z]*"' | head -1 | sed 's/^/SUPORTE 68: botão Send durante o envio:/'
-  grep -o '<node [^>]*text="S[Ee][Nn][Dd]"[^>]*>' tela100-sem-ui.xml 2>/dev/null | grep -q ' enabled="true"' && erro68 "o botão Send continuou ligado durante o envio"
+  # (a tela com o indicador girando não dá "dump": vale o registro do app, e a foto tela100 mostra o aviso)
+  AVISO=$(adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "support sending notice .*" | head -1)
+  echo "SUPORTE 68: durante o envio: $AVISO"
+  case "$AVISO" in
+    *"[shown] send enabled [false] form visible [false]"*) echo "SUPORTE 68: aviso 'Sending your ticket…' no lugar do formulário e botão Send desligado enquanto envia";;
+    *) erro68 "o aviso 'Sending your ticket…' não apareceu durante o envio ou o botão Send continuou ligado";;
+  esac
   grep -q 'CI-68' tela101-sem-ui.xml 2>/dev/null && echo "SUPORTE 68: número do chamado mostrado ($(grep -o 'CI-68[0-9]*' tela101-sem-ui.xml | head -1))" || echo "::warning::o número do chamado não apareceu na tela"
   N=$(json68 /estado 'len(d["suportes"])'); NOMES=$(json68 /estado '",".join(a["nome"] for a in d["suportes"][-1]["anexos"])')
   echo "SUPORTE 68: chamados recebidos pelo portal de mentira: $N; anexos do último: [$NOMES]"
