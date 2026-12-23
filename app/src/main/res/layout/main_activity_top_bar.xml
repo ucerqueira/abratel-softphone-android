@@ -37,7 +37,7 @@
         <androidx.constraintlayout.widget.Group
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            app:constraint_referenced_ids="drawer_menu, avatar, title"
+            app:constraint_referenced_ids="drawer_menu, abratel_status, title"
             android:visibility="@{viewModel.searchBarVisible ? View.GONE : View.VISIBLE}" />
 
         <androidx.constraintlayout.widget.Group
@@ -65,34 +65,79 @@
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent" />
 
-        <include
-            android:id="@+id/avatar"
-            android:onClick="@{() -> viewModel.openDrawerMenu()}"
+        <!-- Abratel 68: no account avatar here (it showed "9", the first character of "928"). In its place the STATE
+             of the account in use: green + check = registered, amber + clock = connecting / trying again,
+             red + cross = offline (no internet or password refused), with the extension written in full.
+             Tapping it tells the reason in one sentence and gives access to the accounts (side menu). -->
+        <LinearLayout
+            android:id="@+id/abratel_status"
+            android:onClick="@{() -> viewModel.abratelAccountStatusClicked()}"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="5dp"
-            layout="@layout/contact_avatar"
-            bind:model="@{viewModel.account}"
+            android:layout_height="0dp"
+            android:layout_marginStart="2dp"
+            android:paddingStart="4dp"
+            android:paddingEnd="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@{viewModel.account.abratelStatusDescription}"
             app:layout_constraintStart_toEndOf="@id/drawer_menu"
             app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent"/>
+            app:layout_constraintBottom_toBottomOf="parent">
+
+            <FrameLayout
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:background="@drawable/abratel_status_ring">
+
+                <ImageView
+                    android:id="@+id/abratel_status_icon"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:padding="4dp"
+                    android:background="@drawable/abratel_status_dot"
+                    android:backgroundTint="@{viewModel.account.abratelStatus == 1 ? @color/abratel_status_ok : viewModel.account.abratelStatus == 2 ? @color/abratel_status_wait : @color/abratel_status_off, default=@color/abratel_status_wait}"
+                    android:src="@{viewModel.account.abratelStatus == 1 ? @drawable/check : viewModel.account.abratelStatus == 2 ? @drawable/clock : @drawable/x, default=@drawable/clock}"
+                    android:importantForAccessibility="no"
+                    app:tint="@color/bc_white" />
+
+            </FrameLayout>
+
+            <androidx.appcompat.widget.AppCompatTextView
+                style="@style/default_text_style_800"
+                android:id="@+id/abratel_status_extension"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:maxWidth="110dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:text="@{viewModel.account.abratelExtension, default=`928`}"
+                android:textColor="?attr/color_on_main"
+                android:textSize="17sp" />
+
+        </LinearLayout>
 
         <androidx.appcompat.widget.AppCompatTextView
             style="@style/default_text_style_800"
             android:id="@+id/title"
             android:layout_width="0dp"
             android:layout_height="0dp"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="6dp"
             android:layout_marginEnd="10dp"
             android:gravity="center_vertical"
+            android:maxLines="1"
+            android:ellipsize="end"
             android:text="@{viewModel.title, default=`Title`}"
             android:textColor="?attr/color_on_main"
             android:textSize="20sp"
             android:includeFontPadding="false"
             app:layout_constraintEnd_toStartOf="@id/search_toggle"
-            app:layout_constraintStart_toEndOf="@id/avatar"
-            app:layout_constraintTop_toTopOf="@id/avatar"
-            app:layout_constraintBottom_toBottomOf="@id/avatar"/>
+            app:layout_constraintStart_toEndOf="@id/abratel_status"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent"/>
 
         <ImageView
             style="@style/icon_main_top_bar_button_style"

@@ -86,6 +86,11 @@ open class AbstractMainViewModel
         MutableLiveData()
     }
 
+    // Abratel 68: the state indicator of the top bar was tapped
+    val abratelAccountStatusClickedEvent: MutableLiveData<Event<Boolean>> by lazy {
+        MutableLiveData()
+    }
+
     val navigateToHistoryEvent: MutableLiveData<Event<Boolean>> by lazy {
         MutableLiveData()
     }
@@ -161,6 +166,12 @@ open class AbstractMainViewModel
             computeUnreadMessagesCount()
         }
 
+        // Abratel 68: the state indicator of the top bar turns red without internet
+        @WorkerThread
+        override fun onNetworkReachable(core: Core, reachable: Boolean) {
+            account.value?.updateRegistrationState()
+        }
+
         @WorkerThread
         override fun onGlobalStateChanged(core: Core, state: GlobalState?, message: String) {
             if (core.globalState == GlobalState.On) {
@@ -230,6 +241,19 @@ open class AbstractMainViewModel
     @UiThread
     fun openDrawerMenu() {
         openDrawerMenuEvent.value = Event(true)
+    }
+
+    @UiThread
+    fun abratelAccountStatusClicked() {
+        abratelAccountStatusClickedEvent.value = Event(true)
+    }
+
+    // Abratel 68: "Tentar agora" of the state dialog
+    @UiThread
+    fun abratelRetryRegistration() {
+        coreContext.postOnCoreThread { core ->
+            core.refreshRegisters()
+        }
     }
 
     @UiThread

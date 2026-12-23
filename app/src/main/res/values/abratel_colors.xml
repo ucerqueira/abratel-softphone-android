@@ -30,4 +30,9 @@
     <color name="abratel_call_outgoing">#2F7FE0</color>
     <color name="abratel_call_incoming">#2E9E6B</color>
     <color name="abratel_call_missed">#DD5F5F</color>
+
+    <!-- Abratel 68: state of the account in the top bar (always with a glyph: check / clock / cross) -->
+    <color name="abratel_status_ok">#1E9E5A</color>
+    <color name="abratel_status_wait">#C27A00</color>
+    <color name="abratel_status_off">#D93B3B</color>
 </resources>

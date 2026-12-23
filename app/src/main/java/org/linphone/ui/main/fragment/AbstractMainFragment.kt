@@ -134,6 +134,34 @@ abstract class AbstractMainFragment : GenericMainFragment() {
             }
         }
 
+        // Abratel 68: tapping the state indicator tells the reason in one sentence and gives access to the accounts
+        viewModel.abratelAccountStatusClickedEvent.observe(viewLifecycleOwner) {
+            it.consume {
+                val model = viewModel.account.value
+                val status = model?.abratelStatus?.value ?: 3
+                val extension = model?.abratelExtension?.value.orEmpty()
+                val reason = model?.abratelStatusReason?.value.orEmpty()
+                    .ifEmpty { getString(R.string.abratel_status_connecting) }
+                val builder = com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(getString(R.string.abratel_status_dialog_title, extension))
+                    .setMessage(reason)
+                    .setPositiveButton(R.string.abratel_status_accounts) { _, _ ->
+                        (requireActivity() as MainActivity).toggleDrawerMenu()
+                    }
+                    .setNegativeButton(R.string.abratel_support_close, null)
+                if (status != 1) {
+                    builder.setNeutralButton(R.string.abratel_status_retry) { _, _ ->
+                        viewModel.abratelRetryRegistration()
+                    }
+                }
+                try {
+                    builder.show()
+                } catch (e: Exception) {
+                    org.linphone.core.tools.Log.e("[Abstract Main Fragment] Can't show the account state dialog: $e")
+                }
+            }
+        }
+
         viewModel.searchFilter.observe(viewLifecycleOwner) { filter ->
             viewModel.applyFilter(filter.trim())
         }

@@ -70,6 +70,18 @@ class AccountModel
     // Abratel extension (its server and user are never shown)
     val abratelManualLabel = MutableLiveData<String>()
 
+    // Abratel 68: state shown in the top bar in place of the avatar. 1 = registered (green, check),
+    // 2 = connecting / trying again (amber, clock), 3 = offline: no internet, password refused or switched off
+    // (red, cross). The reason is one sentence, shown when the indicator is tapped.
+    val abratelStatus = MutableLiveData<Int>(2)
+
+    val abratelStatusReason = MutableLiveData<String>("")
+
+    val abratelStatusDescription = MutableLiveData<String>("")
+
+    // The extension in full ("928"), without the device suffix
+    val abratelExtension = MutableLiveData<String>("")
+
     val notificationsCount = MutableLiveData<Int>()
 
     val showMwi = MutableLiveData<Boolean>()
@@ -225,6 +237,7 @@ class AccountModel
             account.state
         }
         registrationState.postValue(state)
+        abratelUpdateStatus(state)
 
         val label = when (state) {
             RegistrationState.Cleared -> {
@@ -277,6 +290,30 @@ class AccountModel
             else -> "$state"
         }
         registrationStateSummary.postValue(summary)
+    }
+
+    @WorkerThread
+    private fun abratelUpdateStatus(state: RegistrationState?) {
+        val extension = org.linphone.abratel.AbratelPortal.extensionFromUsername(account.params.identityAddress?.username)
+        abratelExtension.postValue(extension)
+        val code = account.errorInfo?.protocolCode ?: 0
+        val reachable = coreContext.core.isNetworkReachable
+        val (kind, reason) = when {
+            !reachable -> Pair(3, R.string.abratel_status_no_internet)
+            state == RegistrationState.Ok || state == RegistrationState.Refreshing -> Pair(1, R.string.abratel_status_registered)
+            state == RegistrationState.Failed && (code == 401 || code == 403 || code == 404) ->
+                Pair(3, R.string.abratel_status_refused)
+            state == RegistrationState.Failed -> Pair(2, R.string.abratel_status_retrying)
+            state == RegistrationState.Cleared -> Pair(3, R.string.abratel_status_disabled)
+            else -> Pair(2, R.string.abratel_status_connecting)
+        }
+        val text = AppUtils.getString(reason)
+        abratelStatus.postValue(kind)
+        abratelStatusReason.postValue(text)
+        abratelStatusDescription.postValue(
+            AppUtils.getFormattedString(R.string.abratel_status_description, extension, text)
+        )
+        android.util.Log.i("AbratelSoftphone", "account status [$kind] registration [$state] sip [$code] network [$reachable]")
     }
 
     // Abratel 66: after the account was renamed (an account that doesn't register gets no state change)
