@@ -16,7 +16,7 @@ permissions:
   contents: write
 
 env:
-  SDK_TAG: sdk-5.5.48-abratel3
+  SDK_TAG: sdk-5.5.48-abratel4
   SDK_REF: 687a2d1e8c40fa902984a1e18bf919a404808e22 # 5.5.48-pre.5+687a2d1e8, a mesma revisão do sdk-5.5.48-abratel1
   CONFIG: slim-noxerces
   ARCHS: arm64,armv7,x86_64
@@ -76,7 +76,7 @@ jobs:
             echo "Linphone SDK Android compilado pela Abratel (GPLv3), usado para compilar o Abratel Phone."
             echo
             echo "- configuração: \`$CONFIG\` (.github/abratel-sdk/$CONFIG.options)"
-            echo "- ajustes da Abratel: .github/abratel-sdk/abratel-patch-sdk.py (conferência com duas chamadas ao mesmo número; conferência sem voz acelerada com codec assimétrico: a entrada segue a taxa do decodificador)"
+            echo "- ajustes da Abratel: .github/abratel-sdk/abratel-patch-sdk.py (conferência com duas chamadas ao mesmo número; conferência sem voz acelerada com codec assimétrico: a entrada segue a taxa do decodificador; gravação da chamada na velocidade certa com codec assimétrico)"
             echo "- arquiteturas: \`$ARCHS\`"
             echo "- linphone-sdk: \`$SDK_REF\` ($(cat gitdescribe.txt)), versão maven \`$(cat linphonesdkversion.txt)\`"
             echo "- run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID (commit $GITHUB_SHA)"

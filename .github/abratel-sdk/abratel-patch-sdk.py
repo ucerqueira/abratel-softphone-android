@@ -20,6 +20,14 @@ fim de linha do arquivo (o checkout no Windows pode vir com CRLF).
    b) audiostream.c: quando o decodificador e trocado com a chamada ja na conferencia, o resampler de entrada da
       conferencia e reconfigurado com a taxa do decodificador novo; e, quando o decodificador nao informa a taxa
       (G.729), vale a do tipo de carga recebido, tambem para o resampler da placa de som (chamada sozinha).
+
+3) (69) Gravacao da chamada com a voz do OUTRO lado acelerada / fina (ininteligivel), a do proprio usuario normal.
+   Mesma familia do ajuste 2: codec assimetrico. O gravador da chamada (audiostream.c, setup_recorder) mistura duas
+   entradas num misturador configurado com a taxa do stream (a do CODIFICADOR, 48 kHz com Opus): o microfone
+   (outbound_mixer, ja nessa taxa) e o audio recebido, tirado do recv_tee, que fica logo depois do DECODIFICADOR e
+   ANTES do resampler da placa de som. Com o PABX mandando G.711 / G.729 (8 kHz), o audio recebido entrava a 8 kHz
+   num misturador de 48 kHz e era gravado 6 vezes mais rapido. Agora ha um resampler entre o recv_tee e o misturador
+   do gravador, com a taxa (e os canais) do decodificador em uso, reconfigurado quando o decodificador e trocado.
 """
 import sys
 from pathlib import Path
@@ -154,6 +162,96 @@ AJUSTES = [
 					            : NULL;
 				}
 			}
+			ms_filter_preprocess(stream->ms.decoder, stream->ms.sessions.ticker);
+			stream->ms.current_pt = pt;
+			return;"""),
+    # 3) gravador da chamada: resampler entre o audio recebido (taxa do decodificador) e o misturador do gravador
+    ("mediastreamer2/include/mediastreamer2/mediastream.h",
+     """	MSFilter *recv_tee;
+	MSFilter *recorder_mixer;
+	MSFilter *recorder;
+	MSFilter *outbound_mixer;""",
+     """	MSFilter *recv_tee;
+	MSFilter *recorder_mixer;
+	MSFilter *recorder;
+	MSFilter *abratel_rec_resampler; /* Abratel: received audio (decoder rate) -> call recorder (stream rate) */
+	MSFilter *outbound_mixer;"""),
+    ("mediastreamer2/src/voip/audiostream.c",
+     """static void configure_av_recorder(AudioStream *stream);
+""",
+     """static void configure_av_recorder(AudioStream *stream);
+/* Abratel: the audio RECEIVED in a call is taken for the call recorder right after the decoder, at the rate of the
+ * decoder in use, which may not be the rate of the stream (the PBX may send G.711 / G.729 at 8 kHz while it receives
+ * Opus at 48 kHz). The recorder mixer works at the stream rate: without this resampler the other party was recorded
+ * several times faster. pt = payload type of the decoder (for decoders that do not tell their rate, G.729). */
+static void abratel_configure_rec_resampler(AudioStream *stream, PayloadType *pt) {
+	int from_rate = 0, from_channels = 0;
+	int to_rate = stream->sample_rate, to_channels = stream->nchannels;
+	if (!stream->abratel_rec_resampler) return;
+	if (stream->ms.decoder) {
+		if (ms_filter_has_method(stream->ms.decoder, MS_FILTER_GET_SAMPLE_RATE))
+			ms_filter_call_method(stream->ms.decoder, MS_FILTER_GET_SAMPLE_RATE, &from_rate);
+		if (ms_filter_has_method(stream->ms.decoder, MS_FILTER_GET_NCHANNELS))
+			ms_filter_call_method(stream->ms.decoder, MS_FILTER_GET_NCHANNELS, &from_channels);
+	}
+	if (from_rate <= 0) from_rate = (pt && pt->clock_rate > 0) ? pt->clock_rate : to_rate;
+	if (from_channels <= 0) from_channels = (pt && pt->channels > 0) ? pt->channels : to_channels;
+	if (to_rate <= 0) to_rate = from_rate;
+	if (to_channels <= 0) to_channels = from_channels;
+	ms_filter_call_method(stream->abratel_rec_resampler, MS_FILTER_SET_SAMPLE_RATE, &from_rate);
+	ms_filter_call_method(stream->abratel_rec_resampler, MS_FILTER_SET_OUTPUT_SAMPLE_RATE, &to_rate);
+	ms_filter_call_method(stream->abratel_rec_resampler, MS_FILTER_SET_NCHANNELS, &from_channels);
+	ms_filter_call_method(stream->abratel_rec_resampler, MS_FILTER_SET_OUTPUT_NCHANNELS, &to_channels);
+	ms_message("Abratel: call recorder reads the received audio at %i Hz / %i ch (decoder %s) and writes %i Hz / %i ch",
+	           from_rate, from_channels, pt ? pt->mime_type : "?", to_rate, to_channels);
+}
+"""),
+    ("mediastreamer2/src/voip/audiostream.c",
+     """	if (stream->recorder_mixer) ms_filter_destroy(stream->recorder_mixer);
+""",
+     """	if (stream->recorder_mixer) ms_filter_destroy(stream->recorder_mixer);
+	if (stream->abratel_rec_resampler) ms_filter_destroy(stream->abratel_rec_resampler);
+"""),
+    ("mediastreamer2/src/voip/audiostream.c",
+     """	stream->recv_tee = ms_factory_create_filter(stream->ms.factory, MS_TEE_ID);
+
+	ms_filter_call_method(stream->recorder_mixer, MS_AUDIO_MIXER_ENABLE_CONFERENCE_MODE, &val);""",
+     """	stream->recv_tee = ms_factory_create_filter(stream->ms.factory, MS_TEE_ID);
+	stream->abratel_rec_resampler = ms_factory_create_filter(stream->ms.factory, MS_RESAMPLE_ID); /* Abratel */
+
+	ms_filter_call_method(stream->recorder_mixer, MS_AUDIO_MIXER_ENABLE_CONFERENCE_MODE, &val);"""),
+    ("mediastreamer2/src/voip/audiostream.c",
+     """		ms_filter_link(stream->outbound_mixer, 1, stream->recorder_mixer, 0);
+		ms_filter_link(stream->recv_tee, 1, stream->recorder_mixer, 1);
+		ms_filter_link(stream->recorder_mixer, 0, stream->recorder, 0);""",
+     """		ms_filter_link(stream->outbound_mixer, 1, stream->recorder_mixer, 0);
+		if (stream->abratel_rec_resampler) {
+			/* Abratel: received audio goes to the recorder through a resampler (decoder rate -> stream rate) */
+			abratel_configure_rec_resampler(stream, pt);
+			ms_filter_link(stream->recv_tee, 1, stream->abratel_rec_resampler, 0);
+			ms_filter_link(stream->abratel_rec_resampler, 0, stream->recorder_mixer, 1);
+		} else {
+			ms_filter_link(stream->recv_tee, 1, stream->recorder_mixer, 1);
+		}
+		ms_filter_link(stream->recorder_mixer, 0, stream->recorder, 0);"""),
+    ("mediastreamer2/src/voip/audiostream.c",
+     """				ms_filter_unlink(stream->outbound_mixer, 1, stream->recorder_mixer, 0);
+				ms_filter_unlink(stream->recv_tee, 1, stream->recorder_mixer, 1);
+				ms_filter_unlink(stream->recorder_mixer, 0, stream->recorder, 0);""",
+     """				ms_filter_unlink(stream->outbound_mixer, 1, stream->recorder_mixer, 0);
+				if (stream->abratel_rec_resampler) {
+					ms_filter_unlink(stream->recv_tee, 1, stream->abratel_rec_resampler, 0);
+					ms_filter_unlink(stream->abratel_rec_resampler, 0, stream->recorder_mixer, 1);
+				} else {
+					ms_filter_unlink(stream->recv_tee, 1, stream->recorder_mixer, 1);
+				}
+				ms_filter_unlink(stream->recorder_mixer, 0, stream->recorder, 0);"""),
+    # (depois do ajuste 2b: mesmo ponto, o decodificador acabou de ser trocado)
+    ("mediastreamer2/src/voip/audiostream.c",
+     """			ms_filter_preprocess(stream->ms.decoder, stream->ms.sessions.ticker);
+			stream->ms.current_pt = pt;
+			return;""",
+     """			abratel_configure_rec_resampler(stream, pt); /* Abratel: the call recorder follows the new decoder */
 			ms_filter_preprocess(stream->ms.decoder, stream->ms.sessions.ticker);
 			stream->ms.current_pt = pt;
 			return;"""),

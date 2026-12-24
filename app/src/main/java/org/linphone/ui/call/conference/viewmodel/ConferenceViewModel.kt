@@ -360,28 +360,9 @@ class ConferenceViewModel
 
     @UiThread
     fun toggleFullScreen() {
-        if (fullScreenMode.value == true) {
-            // Always allow to switch off full screen mode
-            fullScreenMode.value = false
-            return
-        }
-
-        if (isPaused.value == true) {
-            // Do not allow turning full screen on while conference is paused
-            return
-        }
-
-        if (conferenceLayout.value == AUDIO_ONLY_LAYOUT) {
-            // Do not allow turning full screen on for audio only conference
-            return
-        }
-
-        if (isMeParticipantSendingVideo.value == false && participants.value.orEmpty().size == 1) {
-            // Do not allow turning full screen on if we're alone and not sending our video
-            return
-        }
-
-        fullScreenMode.value = true
+        // Abratel 69: voice only. Full screen hid the hang up, microphone and SPEAKER buttons of the conference and
+        // there is no video to give the screen to: it can only be switched off.
+        if (fullScreenMode.value == true) fullScreenMode.value = false
     }
 
     @WorkerThread
@@ -864,6 +845,10 @@ class ConferenceViewModel
                 Log.i("$TAG Entering conference again")
                 conference.enter()
                 isPaused.postValue(false)
+                // Abratel 69: back from hold the conference opens its sound card again: keep speaker / Bluetooth
+                coreContext.postOnCoreThreadDelayed({
+                    org.linphone.utils.AudioUtils.abratelSyncConferenceOutput(null, "conference resumed")
+                }, 700)
             }
         }
     }

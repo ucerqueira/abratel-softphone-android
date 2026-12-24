@@ -382,6 +382,12 @@ class CoreContext
             )
             // Abratel 68: Conference button (second party answered -> merge, not reached -> back to the first call)
             org.linphone.abratel.AbratelAutoConference.onCallStateChanged(core, call, currentState)
+            // Abratel 69: the conference follows the audio device of its calls (speaker stays on after a merge...)
+            if (currentState == Call.State.StreamsRunning && call.conference != null) {
+                AudioUtils.abratelSyncConferenceOutput(call, "call running in conference")
+                // (the sound card of the conference may be opened a moment after the call is running)
+                postOnCoreThreadDelayed({ AudioUtils.abratelSyncConferenceOutput(null, "after merge") }, 1500)
+            }
             android.util.Log.i(ABRATEL_LOGCAT_TAG, "call state [$currentState] calls [${core.callsNb}] conference [${call.conference != null}]")
             when (currentState) {
                 Call.State.IncomingReceived -> {

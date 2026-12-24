@@ -254,10 +254,9 @@ class ActiveConferenceCallFragment : GenericCallFragment() {
             viewLifecycleOwner
         ) {
             it.consume {
-                if (callViewModel.conferenceModel.fullScreenMode.value == false) {
-                    Log.i("$TAG First participant joined conference, switching to full screen mode")
-                    callViewModel.conferenceModel.toggleFullScreen()
-                }
+                // Abratel 69: no full screen when somebody joins. It hid the hang up, microphone and SPEAKER
+                // buttons of the conference (voice only here, there is no video to give the screen to).
+                Log.i("$TAG First participant joined conference, keeping the call buttons on screen")
             }
         }
 
@@ -284,6 +283,14 @@ class ActiveConferenceCallFragment : GenericCallFragment() {
                 val action =
                     ActiveConferenceCallFragmentDirections.actionActiveConferenceCallFragmentToCallsListFragment()
                 findNavController().navigate(action)
+            }
+        }
+
+        // Abratel 69: Conferência button here too: dial one more party, added to the conference when it answers
+        binding.setAbratelConferenceClickListener {
+            if (findNavController().currentDestination?.id == R.id.activeConferenceCallFragment) {
+                org.linphone.abratel.AbratelAutoConference.arm()
+                findNavController().navigate(R.id.newCallFragment)
             }
         }
 

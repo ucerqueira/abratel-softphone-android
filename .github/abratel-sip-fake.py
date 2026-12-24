@@ -11,6 +11,9 @@ SIP (UDP):
               4910  Opus + PCMU na resposta e o servidor MANDA PCMU (tom de 400 Hz): codec ASSIMETRICO, como o PABX
               4005  so PCMU (tom de 700 Hz): o audio que o app manda chega em PCMU e o tom e medido aqui
               4486  toca (180) e 3 s depois responde 486 Busy Here (nao atende)
+              4480  toca 6 s e responde 480 (ninguem atendeu: tempo esgotado no PABX)
+              4999  so toca, ate o app desistir (CANCEL -> 487)
+              4006  so PCMU (tom de 1000 Hz): terceira ponta da conferencia
               outro so PCMU (tom de 400 Hz)
             re-INVITE (espera / volta / conferencia): 200 na hora, respeitando a direcao (sendonly -> recvonly).
   RTP       simetrico: responde para o endereco de onde o audio do app chega (o emulador fica atras de NAT).
@@ -116,7 +119,9 @@ def tom_hz_periodo(st):
     return int(round(8000.0 / (2 * med))) if med > 0 else 0
 
 
-MODOS = {"4910": ("opus+assim", 400), "4005": ("pcmu", 700), "4486": ("ocupado", 0)}
+MODOS = {"4910": ("opus+assim", 400), "4005": ("pcmu", 700), "4006": ("pcmu", 1000), "4486": ("ocupado", 0),
+         "4480": ("naoatende", 0), "4999": ("tocando", 0)}
+tocando = {}  # Call-ID -> (addr, lines) dos INVITE que so tocam (4999), para responder 487 ao CANCEL
 PADRAO = ("pcmu", 400)
 estado = {}     # porta RTP -> estado da chamada
 chamadas = {}   # Call-ID -> porta RTP
@@ -282,6 +287,15 @@ def answer_invite(addr, lines, text, first):
             time.sleep(3)
             reply(addr, 486, "Busy Here", lines)
             return
+        if modo == "naoatende":
+            registra("INVITE para %s: toca 6 s e responde 480 (ninguem atende)" % destino)
+            time.sleep(6)
+            reply(addr, 480, "Temporarily Unavailable", lines)
+            return
+        if modo == "tocando":
+            registra("INVITE para %s: so toca (quem desiste e o app, com CANCEL)" % destino)
+            tocando[call_id] = (addr, lines)
+            return
         if modo == "opus+assim" and pt_de("opus/48000") is None:
             registra("A OFERTA NAO TEM OPUS: atendendo %s com PCMU" % destino)
             modo = "pcmu"
@@ -366,6 +380,10 @@ def sip_loop():
             threading.Thread(target=answer_invite, args=(addr, lines, text, first), daemon=True).start()
         else:
             reply(addr, 200, "OK", lines)
+            if method == "CANCEL" and header(lines, "call-id", "i") in tocando:
+                a2, l2 = tocando.pop(header(lines, "call-id", "i"))
+                reply(a2, 487, "Request Terminated", l2)
+                registra("CANCEL recebido: o app desistiu da chamada que so tocava -> 487")
             if method in ("BYE", "CANCEL"):
                 registra("%s recebido" % method)
                 resumo(header(lines, "call-id", "i"))

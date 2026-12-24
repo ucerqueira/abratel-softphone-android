@@ -350,6 +350,10 @@ fi
 echo "== servidor de teste: suporte"; grep -h "SUPORTE" sip-teste-68.log 2>/dev/null | tail -4
 
 # ---------------------------------------------------------------------------------------------------------
+# Build 69 (gravação com codec assimétrico, viva-voz na conferência, terceira ponta, não atende / desiste)
+. .github/abratel-emulador-69.sh
+
+# ---------------------------------------------------------------------------------------------------------
 # Item 9 (outros estados; só avisos): senha recusada (vermelho) e sem internet (vermelho)
 no_app "MainActivity" || reabre
 portal68 "/senha?v=SenhaQueOAppNaoTem68" >/dev/null

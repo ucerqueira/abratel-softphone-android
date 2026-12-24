@@ -774,6 +774,10 @@ class CurrentCallViewModel
                 Log.i("$TAG Found audio device [${device.id}]")
             }
 
+            android.util.Log.i(
+                "AbratelSoftphone",
+                "audio output button: devices [${list.joinToString(",") { it.type.toString() }}] current [${currentDevice?.type}] in conference [${currentCall.conference != null}]"
+            )
             if (list.size > 2 || (list.size > 1 && (!earpieceFound || !speakerFound))) {
                 Log.i("$TAG Found more than two devices (or more than 1 but no earpiece or speaker), showing list to let user choose")
                 showAudioDevicesListEvent.postValue(Event(list))
@@ -865,6 +869,11 @@ class CurrentCallViewModel
                     true
                 }
 
+                // Abratel 69: used by the emulator test (never the path, only the file name)
+                android.util.Log.i(
+                    "AbratelSoftphone",
+                    "recording [$recording] file [${currentCall.params.recordFile.orEmpty().substringAfterLast('/')}]"
+                )
                 isRecording.postValue(recording)
                 if (recording) {
                     showRecordingToast()

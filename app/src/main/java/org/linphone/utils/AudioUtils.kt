@@ -115,6 +115,59 @@ class AudioUtils {
             applyAudioRouteChangeInLinphone(currentCall, types, output)
         }
 
+// Abratel 69: speaker / earpiece / Bluetooth / headset during a conference hosted by the app ("Juntar",
+        // "Conferência"). The sound card of such a conference belongs to the CONFERENCE (its local participant), not
+        // to the calls: setting the device of a call changed nothing that could be heard (the button changed, the
+        // sound stayed in the earpiece). The device is now set on the conference as well, and on every call of it, so
+        // that the choice stays when somebody leaves or joins.
+        @WorkerThread
+        fun abratelRouteConference(call: Call, audioDevice: AudioDevice, output: Boolean) {
+            val conference = call.conference ?: return
+            try {
+                if (output) {
+                    if (conference.outputAudioDevice?.id != audioDevice.id) conference.outputAudioDevice = audioDevice
+                } else {
+                    if (conference.inputAudioDevice?.id != audioDevice.id) conference.inputAudioDevice = audioDevice
+                }
+                for (other in coreContext.core.calls) {
+                    if (other == call || other.conference == null) continue
+                    if (output) {
+                        if (other.outputAudioDevice?.id != audioDevice.id) other.outputAudioDevice = audioDevice
+                    } else {
+                        if (other.inputAudioDevice?.id != audioDevice.id) other.inputAudioDevice = audioDevice
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e("$TAG Abratel: can't route the conference audio: $e")
+            }
+            if (output) {
+                android.util.Log.i(
+                    "AbratelSoftphone",
+                    "audio route: wanted [${audioDevice.type}] conference output [${conference.outputAudioDevice?.type}] call output [${call.outputAudioDevice?.type}]"
+                )
+            }
+        }
+
+        // Abratel 69: the conference takes the device its calls are using (calls just merged, somebody joined or
+        // left, conference back from hold: its sound card is opened again with the default device, the earpiece)
+        @WorkerThread
+        fun abratelSyncConferenceOutput(call: Call?, reason: String) {
+            val core = coreContext.core
+            val inConference = call?.takeIf { it.conference != null } ?: core.calls.firstOrNull { it.conference != null } ?: return
+            val conference = inConference.conference ?: return
+            val wanted = inConference.outputAudioDevice
+            val current = conference.outputAudioDevice
+            if (wanted != null && conference.isIn && current?.id != wanted.id) {
+                Log.i("$TAG Abratel: conference output is [${current?.type}], calls use [${wanted.type}]: following the calls ($reason)")
+                abratelRouteConference(inConference, wanted, true)
+            } else {
+                android.util.Log.i(
+                    "AbratelSoftphone",
+                    "audio route: ($reason) conference output [${current?.type}] call output [${wanted?.type}] in [${conference.isIn}]"
+                )
+            }
+        }
+
         fun applyAudioRouteChangeInLinphone(
             call: Call?,
             types: List<AudioDevice.Type>,
@@ -166,6 +219,7 @@ class AudioUtils {
                 } else {
                     call.inputAudioDevice = audioDevice
                 }
+                abratelRouteConference(call, audioDevice, output)
             } else {
                 Log.i(
                     "$TAG Found [${audioDevice.type}] [${if (output) "playback" else "recorder"}] audio device [${audioDevice.deviceName} (${audioDevice.driverName})], changing core default audio device"

@@ -819,6 +819,64 @@ adb shell input keyevent KEYCODE_HOME; sleep 2
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 10
 
+# ---------------------------------------------------------------------------------------------------------
+# Build 69: atualização 68 -> 69 com "Record all calls" LIGADO pelo usuário no 68: o 69 não pode desligar de novo
+# (o desligamento automático é uma vez só). Usa o APK de teste do 68 (artefato do run do 68), se o workflow o trouxe.
+APK68=apk68/abratel-softphone-teste-x86_64.apk
+if [ -f "$APK68" ] && type toca_id >/dev/null 2>&1; then
+  echo "== build 69: atualização 68 -> 69 (gravação automática escolhida pelo usuário)"
+  adb logcat -d > logcat-antes-da-atualizacao.txt; adb logcat -c
+  python3 -m http.server 8765 --bind 0.0.0.0 --directory "$RUNNER_TEMP/abratel-conta" >/dev/null 2>&1 &
+  SERV69=$!
+  adb uninstall $PKG >/dev/null 2>&1
+  adb install "$APK68" >/dev/null 2>&1 || echo "::warning::o APK do 68 não instalou"
+  for p in RECORD_AUDIO CAMERA READ_CONTACTS POST_NOTIFICATIONS READ_PHONE_STATE READ_PHONE_NUMBERS CALL_PHONE ANSWER_PHONE_CALLS BLUETOOTH_CONNECT; do
+    adb shell pm grant $PKG android.permission.$p 2>/dev/null || true
+  done
+  adb shell appops set $PKG USE_FULL_SCREEN_INTENT allow 2>/dev/null || true
+  adb shell dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1 || true
+  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  sleep 20
+  adb shell am start -W -a android.intent.action.VIEW -d "linphone-config:http://10.0.2.2:8765/conta.xml" -p $PKG >/dev/null 2>&1 || true
+  for i in $(seq 1 20); do sleep 2; adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -q "provisioning state" && break; done
+  sleep 4
+  reabre
+  V68=$(adb shell dumpsys package $PKG | grep -o "versionName=[0-9]*" | head -1)
+  LIGOU=""
+  if abre_menu_lateral && toca "Settings"; then
+    sleep 2
+    for i in 1 2 3; do
+      adb shell input swipe 160 520 160 250 300; sleep 2
+      if toca "Record all calls automatically" 2>/dev/null; then LIGOU=sim; break; fi
+    done
+    foto tela120-68-gravacao-ligada.png
+    adb shell input keyevent KEYCODE_BACK; sleep 2
+  fi
+  adb logcat -c
+  reabre
+  R68=$(adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "auto record \[[a-z]*\]" | tail -1)
+  echo "no 68 ($V68), depois de o usuário ligar a opção (tocou: ${LIGOU:-não}) e reabrir: $R68"
+  adb logcat -c
+  adb install -r abratel-softphone-teste-x86_64.apk >/dev/null 2>&1 || echo "::warning::o APK do 69 não instalou por cima do 68"
+  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  sleep 15
+  V69=$(adb shell dumpsys package $PKG | grep -o "versionName=[0-9]*" | head -1)
+  R69=$(adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "auto record \[[a-z]*\]" | tail -1)
+  echo "depois de atualizar para o 69 ($V69): $R69"
+  foto tela121-69-depois-de-atualizar.png
+  case "$R68" in
+    *true*)
+      case "$R69" in
+        *true*) echo "ATUALIZAÇÃO 69: a gravação automática ligada pelo usuário no 68 CONTINUOU ligada no 69 (não é desligada de novo)";;
+        *) echo "::error::build 69: a atualização 68 -> 69 desligou a gravação automática que o usuário tinha ligado ($R69)"; FALHOU_69=1;;
+      esac ;;
+    *) echo "::warning::não deu para ligar a gravação automática no 68 pela tela (atualização 68 -> 69 não conferida)";;
+  esac
+  kill $SERV69 2>/dev/null || true
+else
+  echo "::warning::APK de teste do 68 não disponível: atualização 68 -> 69 não testada"
+fi
+
 adb logcat -d > logcat-full.txt
 limpa logcat*.txt tela*.xml
 echo "== codecs de áudio que o SDK oferece (G.729 só existe no SDK compilado pela Abratel)"
@@ -832,5 +890,6 @@ adb shell dumpsys activity activities | grep -E "ResumedActivity" | grep -q $PKG
 [ "$PROV_FALHOU" = 0 ] || exit 1
 [ "${SENHA_NO_LOG:-0}" = 0 ] || exit 1
 [ "${FALHOU_68:-0}" = 0 ] || exit 1
+[ "${FALHOU_69:-0}" = 0 ] || exit 1
 [ "${SOBRE_FALHOU:-0}" = 0 ] || exit 1
 exit 0
