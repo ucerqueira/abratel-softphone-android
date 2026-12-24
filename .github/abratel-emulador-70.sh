@@ -133,8 +133,10 @@ conf_auto70() {
   if puxa_wav69 "$CAMINHO" gravacao70-conferencia-automatica.wav; then
     AN=$(python3 .github/abratel-wav-tons.py gravacao70-conferencia-automatica.wav 400 700)
     echo "GRAVAÇÃO AUTOMÁTICA 70 (conferência): $AN  [mandado: 400 e 700 Hz]"
-    if [ "$(valor70 "$AN" picos)" = "400,700" ] && [ "$(valor70 "$AN" t400)" -ge 80 ] && [ "$(valor70 "$AN" t700)" -ge 80 ]; then
-      echo "GRAVAÇÃO AUTOMÁTICA 70: a conferência ficou gravada com as duas pontas (400 e 700 Hz) na velocidade certa"
+    # (a primeira chamada leva alguns segundos para voltar da espera e entrar na conferência: o tom dela, 400 Hz,
+    #  começa depois do da segunda ponta; por isso vale o arquivo todo >= 60% e o fim >= 80%)
+    if [ "$(valor70 "$AN" picos)" = "400,700" ] && [ "$(valor70 "$AN" t400)" -ge 60 ] && [ "$(valor70 "$AN" f400)" -ge 80 ] && [ "$(valor70 "$AN" t700)" -ge 80 ]; then
+      echo "GRAVAÇÃO AUTOMÁTICA 70: a conferência ficou gravada com as duas pontas (400 e 700 Hz) na velocidade certa (400 Hz em $(valor70 "$AN" t400)% do arquivo: a primeira chamada entra alguns segundos depois, ao voltar da espera)"
     else
       erro70 "gravação automática da conferência: tons [$(valor70 "$AN" picos)], 400 Hz em $(valor70 "$AN" t400)%, 700 Hz em $(valor70 "$AN" t700)% do arquivo"
     fi

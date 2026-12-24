@@ -237,6 +237,12 @@ if toca "Starts a call" && espera_log68 "call state \[StreamsRunning\]" 25; then
     limpa_log68
     if conferencia68; then
       disca68 4005
+      if ! espera_log68 "auto conference: dialing the second party" 8; then
+        # (o toque por posição às vezes não manda o número: a tela de discar fecha e sobra o teclado do sistema)
+        echo "   (o número não chegou a ser enviado: tentando de novo)"
+        fecha_teclado; sleep 2; limpa_log68
+        conferencia68 && disca68 4005
+      fi
       if espera_log68 "auto conference: second party answered" 30; then
         echo "CONFERÊNCIA 68: a segunda ponta atendeu e as chamadas foram juntadas sozinhas"
         sleep 12
