@@ -909,8 +909,30 @@ if [ -f "$APK68" ] && type toca_id >/dev/null 2>&1 && type puxa_wav69 >/dev/null
     AN69=$(python3 .github/abratel-wav-analisa.py gravacao69-depois.wav)
     echo "GRAVAÇÃO DEPOIS (build 69, SDK ${ABRATEL_SDK_TAG:-?}): $AN69"
     HZD=$(echo "$AN69" | sed -n 's/.* hz=\([0-9]*\).*/\1/p'); SOMD=$(echo "$AN69" | sed -n 's/.* som=\([0-9]*\).*/\1/p')
+    # Registro do motor (SDK) desta chamada, para ver quando o gravador foi configurado (vai no artefato)
+    adb exec-out "su 0 sh -c 'cat /data/data/$PKG/files/*.log 2>/dev/null | tail -c 6000000'" 2>/dev/null \
+      | grep -a "Abratel:\|MSAudioMixer\|Too much data\|payload type\|Payload type\|configuring .*-->\|ecorder\|ecording\|audio_stream" | tail -400 > sdk-log-69-gravacao.txt 2>/dev/null || true
+    echo "== motor: gravador da chamada ($(wc -l < sdk-log-69-gravacao.txt 2>/dev/null) linhas no artefato sdk-log-69-gravacao.txt)"
+    grep -a "Abratel: call recorder\|Abratel: decoder replaced\|Too much data" sdk-log-69-gravacao.txt 2>/dev/null | tail -8 | cut -c1-220 | sed 's/^/   /'
+    INI=$(python3 - gravacao69-depois.wav <<'PY'
+import struct, sys, wave
+w = wave.open(sys.argv[1]); r = w.getframerate(); d = w.readframes(w.getnframes()); a = struct.unpack("<%dh" % (len(d) // 2), d)
+q = r // 10; ruim = 0
+for i in range(0, len(a) - q, q):
+    seg = a[i:i + q]
+    ativos = sum(1 for k in range(0, q, r // 400) if max(abs(x) for x in seg[k:k + r // 400]) > 800)
+    if ativos >= 38:
+        break
+    ruim += 1
+print("%.1f" % (ruim / 10.0))
+PY
+)
+    echo "GRAVAÇÃO 69 (gravação automática): trecho inicial sem som contínuo do outro lado: ${INI:-?} s"
     if [ -n "$HZD" ] && [ "$HZD" -ge 380 ] && [ "$HZD" -le 420 ] && [ "${SOMD:-0}" -ge 80 ]; then
       echo "GRAVAÇÃO 69 (gravação automática, depois da atualização): o outro lado gravado em ${HZD} Hz, som em ${SOMD}% do tempo"
+    elif [ -n "$HZD" ] && [ "$HZD" -ge 380 ] && [ "$HZD" -le 420 ] && [ "${SOMD:-0}" -ge 55 ]; then
+      echo "GRAVAÇÃO 69 (gravação automática): velocidade certa (${HZD} Hz), som em ${SOMD}% do tempo"
+      echo "::warning::gravação automática: os primeiros ${INI:-?} s da chamada ficam com o outro lado picotado na gravação (depois disso, certo); com a gravação ligada à mão no meio da chamada não acontece. EM ABERTO."
     else
       case "${ABRATEL_SDK_TAG:-}" in
         *abratel2|*abratel3) echo "::warning::gravação com o SDK antigo neste build: ${HZD:-?} Hz, som em ${SOMD:-?}%";;
