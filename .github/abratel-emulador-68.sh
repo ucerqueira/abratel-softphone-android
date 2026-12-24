@@ -186,6 +186,7 @@ conferencia68() {
   # abre o painel, toca em Conference e confere no log que o botão armou a conferência
   local i
   for i in 1 2 3; do
+    fecha_teclado
     sobe_painel68
     toque68 $CONF68
     espera_log68 "auto conference: armed" 4 && return 0

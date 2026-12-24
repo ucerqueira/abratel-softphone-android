@@ -17,16 +17,23 @@ VIVAVOZ_FECHADO69="859 937" # alto-falante com o painel fechado (só a fileira p
 DESLIGAR_FECHADO69="181 937" # desligar com o painel fechado
 CONF_NA_CONF69="125 894"   # Conference na tela da conferência (painel aberto, 2ª fileira, 1ª coluna)
 PAUSA_NA_CONF69="375 894"  # Pause na tela da conferência (painel aberto, 2ª fileira, 2ª coluna)
+riff69() { [ -s "$1" ] && [ "$(head -c 4 "$1")" = "RIFF" ]; }
 puxa_wav69() {
-  # $1 = caminho no aparelho, $2 = destino. Tenta o pull, depois o cat (e mostra o erro se nada der certo)
+  # $1 = caminho no aparelho, $2 = destino. Os arquivos que o app cria em Android/data não podem ser lidos pelo shell
+  # do adb (só listados): lê como root (a imagem google_apis do emulador tem su). Confere o cabeçalho RIFF.
   rm -f "$2"
   [ -n "$1" ] || return 1
   local via; via=$(echo "$1" | sed 's|^/storage/emulated/0/|/sdcard/|')
-  adb pull "$via" "$2" > puxa69.txt 2>&1 || adb pull "$1" "$2" >> puxa69.txt 2>&1 || true
-  [ -s "$2" ] || { adb exec-out cat "$via" > "$2" 2>> puxa69.txt || true; }
-  [ -s "$2" ] || { echo "   não deu para trazer [$1]:"; sed 's/^/     /' puxa69.txt | head -5; adb shell ls -la "$(dirname "$via")" 2>&1 | head -8 | sed 's/^/     /'; rm -f "$2"; }
-  rm -f puxa69.txt
-  [ -s "$2" ]
+  adb exec-out "su 0 cat '$via' 2>/dev/null" > "$2" 2>/dev/null || true
+  riff69 "$2" || { adb exec-out "su 0 cat '$1' 2>/dev/null" > "$2" 2>/dev/null || true; }
+  riff69 "$2" || { adb pull "$via" "$2" >/dev/null 2>&1 || true; }
+  if ! riff69 "$2"; then
+    echo "   não deu para trazer [$1] ($(head -c 80 "$2" 2>/dev/null | tr -d '\r\n'))"
+    adb shell "su 0 ls -la '$(dirname "$via")'" 2>&1 | head -6 | sed 's/^/     /'
+    rm -f "$2"
+    return 1
+  fi
+  return 0
 }
 estados69() { adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "auto conference: .*\|call state .*\|audio route: .*\|recording .*" | sed 's/^/   /' | tail -${1:-20}; }
 

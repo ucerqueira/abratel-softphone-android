@@ -248,6 +248,12 @@ class NewCallFragment : GenericCallFragment() {
     override fun onPause() {
         super.onPause()
 
+        // Abratel 69: never leave the system keyboard open over the call screen
+        try {
+            binding.searchBar.hideKeyboard()
+        } catch (_: Exception) {
+        }
+
         viewModel.searchFilter.value = ""
         numberOrAddressPickerDialog?.dismiss()
         numberOrAddressPickerDialog = null
