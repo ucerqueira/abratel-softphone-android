@@ -377,7 +377,10 @@ class CurrentCallViewModel
                 } else if (call.state == Call.State.StreamsRunning) {
                     videoUpdateInProgress.postValue(false)
                     updateCallDuration()
-                    if (corePreferences.automaticallyStartCallRecording) {
+                    if (call.conference != null) {
+                        // Abratel 70: the state comes from the recorder of the conference (observer below)
+                        isRecording.postValue(org.linphone.abratel.AbratelConferenceRecorder.isRecording(call.conference))
+                    } else if (corePreferences.automaticallyStartCallRecording) {
                         val recording = call.params.isRecording
                         isRecording.postValue(recording)
                         if (recording) {
@@ -527,7 +530,19 @@ class CurrentCallViewModel
         }
     }
 
+    // Abratel 70: the conference recorder started / stopped (button, "record all calls", conference ended)
+    private val abratelConferenceRecordingObserver = androidx.lifecycle.Observer<Boolean> { recording ->
+        coreContext.postOnCoreThread {
+            if (::currentCall.isInitialized && currentCall.conference != null) {
+                val before = isRecording.value == true
+                isRecording.postValue(recording)
+                if (recording && !before) showRecordingToast()
+            }
+        }
+    }
+
     init {
+        org.linphone.abratel.AbratelConferenceRecorder.recording.observeForever(abratelConferenceRecordingObserver)
         fullScreenMode.value = false
         operationInProgress.value = false
         proximitySensorEnabled.value = false
@@ -588,6 +603,7 @@ class CurrentCallViewModel
     @UiThread
     override fun onCleared() {
         super.onCleared()
+        org.linphone.abratel.AbratelConferenceRecorder.recording.removeObserver(abratelConferenceRecordingObserver)
 
         coreContext.postOnCoreThread { core ->
             core.removeListener(coreListener)
@@ -859,6 +875,18 @@ class CurrentCallViewModel
     fun toggleRecording() {
         coreContext.postOnCoreThread {
             if (::currentCall.isInitialized) {
+                // Abratel 70: in a conference hosted here the Record button records the conference (all voices)
+                val conference = currentCall.conference
+                if (conference != null) {
+                    val recording = org.linphone.abratel.AbratelConferenceRecorder.toggle(conference)
+                    isRecording.postValue(recording)
+                    if (recording) {
+                        showRecordingToast()
+                    } else {
+                        showGreenToast(R.string.call_has_been_recorded, R.drawable.record_fill)
+                    }
+                    return@postOnCoreThread
+                }
                 val recording = if (currentCall.params.isRecording) {
                     Log.i("$TAG Stopping call recording")
                     currentCall.stopRecording()
@@ -1329,7 +1357,12 @@ class CurrentCallViewModel
         contact.postValue(model)
         displayedName.postValue(model.friend.name)
 
-        val recording = call.params.isRecording
+        // Abratel 70: in a conference what counts is the recorder of the conference
+        val recording = if (call.conference != null) {
+            org.linphone.abratel.AbratelConferenceRecorder.isRecording(call.conference)
+        } else {
+            call.params.isRecording
+        }
         isRecording.postValue(recording)
         if (recording) {
             showRecordingToast()

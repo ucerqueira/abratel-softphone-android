@@ -943,6 +943,11 @@ PY
   else
     echo "::warning::não deu para gravar a chamada no 69 depois da atualização"
   fi
+  # Build 70: com a gravação automática ligada, a conferência é gravada sozinha
+  case "$R69" in
+    *true*) conf_auto70 ;;
+    *) echo "::warning::gravação automática não ficou ligada: gravação automática da conferência não testada" ;;
+  esac
   grep -h "INVITE\|ATENDIDA\|RESUMO\|REGISTER de" sip-teste-69-atualizacao.log 2>/dev/null | tail -8
   kill $FAKE69 2>/dev/null || true
   reabre
@@ -964,5 +969,6 @@ adb shell dumpsys activity activities | grep -E "ResumedActivity" | grep -q $PKG
 [ "${SENHA_NO_LOG:-0}" = 0 ] || exit 1
 [ "${FALHOU_68:-0}" = 0 ] || exit 1
 [ "${FALHOU_69:-0}" = 0 ] || exit 1
+[ "${FALHOU_70:-0}" = 0 ] && echo "BUILD 70: todas as checagens obrigatórias passaram" || { echo "::error::build 70: houve checagem obrigatória reprovada"; exit 1; }
 [ "${SOBRE_FALHOU:-0}" = 0 ] || exit 1
 exit 0

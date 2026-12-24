@@ -103,6 +103,14 @@ class AbratelRecordingsViewModel
             timestamp = old.groupValues[2].toLongOrNull() ?: timestamp
         }
         destination = destination.replace('_', '*').trim()
+        // Abratel 70: recording of a conference hosted by the app
+        if (destination == org.linphone.abratel.AbratelConferenceRecorder.FILE_LABEL) {
+            val whenConference = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date(timestamp))
+            return Recording(
+                file.absolutePath, file.name, timestamp,
+                org.linphone.utils.AppUtils.getString(org.linphone.R.string.abratel_recordings_conference), whenConference, readDuration(file)
+            )
+        }
         val whenText = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date(timestamp))
         return Recording(file.absolutePath, file.name, timestamp, displayName(destination), whenText, readDuration(file))
     }

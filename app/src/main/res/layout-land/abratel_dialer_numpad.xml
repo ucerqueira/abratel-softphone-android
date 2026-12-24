@@ -69,7 +69,8 @@
                 <androidx.appcompat.widget.AppCompatTextView
                     style="@style/default_text_style_600"
                     android:id="@+id/abratel_dialer_match"
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
+                    android:layout_gravity="center_horizontal"
                     android:layout_height="wrap_content"
                     android:paddingStart="16dp"
                     android:paddingEnd="16dp"

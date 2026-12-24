@@ -167,18 +167,20 @@
             app:layout_constraintStart_toStartOf="@id/pause_call_label"
             app:layout_constraintEnd_toEndOf="@id/pause_call_label"/>
 
+        <!-- Abratel 70: Record works in the conference (recorder of the conference: every voice) -->
         <ImageView
             android:id="@+id/record_call"
             android:layout_width="0dp"
             android:layout_height="@dimen/call_button_size"
             android:layout_marginTop="@dimen/call_extra_button_top_margin"
             android:padding="@dimen/call_button_icon_padding"
-            android:enabled="false"
+            android:onClick="@{() -> viewModel.toggleRecording()}"
+            android:enabled="@{viewModel.isRecordingEnabled}"
             android:src="@drawable/record_fill"
             android:contentDescription="@string/call_action_record_call"
             android:selected="@{viewModel.isRecording()}"
-            android:background="@drawable/shape_round_in_call_disabled_button_background"
-            app:tint="@color/gray_400"
+            android:background="@drawable/in_call_button_background_red"
+            app:tint="@color/in_call_button_tint_color"
             app:layout_constraintDimensionRatio="1:1"
             app:layout_constraintTop_toBottomOf="@id/main_actions"
             app:layout_constraintStart_toStartOf="@id/record_call_label"
@@ -272,9 +274,10 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:paddingBottom="15dp"
-            android:text="@string/call_action_record_call"
+            android:text="@{viewModel.isRecording ? @string/call_action_stop_record_call : @string/call_action_record_call, default=@string/call_action_record_call}"
             android:labelFor="@id/record_call"
-            android:enabled="false"
+            android:onClick="@{() -> viewModel.toggleRecording()}"
+            android:enabled="@{viewModel.isRecordingEnabled}"
             app:layout_constraintTop_toBottomOf="@id/record_call"
             app:layout_constraintStart_toEndOf="@id/pause_call_label"
             app:layout_constraintEnd_toStartOf="@id/abratel_conference_label" />

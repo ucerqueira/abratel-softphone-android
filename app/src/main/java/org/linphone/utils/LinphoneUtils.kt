@@ -726,7 +726,13 @@ class LinphoneUtils {
             // Abratel: the Abratel engine (slim SDK) has no MKV support: calls are recorded as WAV, which it reads
             // and writes natively. Abratel 66: same name as the Windows app, "dd-mm-aaaa_HHhMM_<destino>.wav"
             // (" (2)", " (3)"... when there are several in the same minute), the other side only (never the server)
-            var destination = address.username.orEmpty().ifEmpty { getDisplayableAddress(address) }
+            return abratelRecordingFilePath(address.username.orEmpty().ifEmpty { getDisplayableAddress(address) })
+        }
+
+        // Abratel 70: same file name rule for a call (the other side) and for a conference ("conferencia")
+        @WorkerThread
+        fun abratelRecordingFilePath(label: String): String {
+            var destination = label
             destination = destination.replace('*', '_').replace(Regex("[<>:\"/\\\\|?\\x00-\\x1f@]"), "").trim().take(40)
             if (destination.isEmpty()) destination = "chamada"
             val base = java.text.SimpleDateFormat("dd-MM-yyyy_HH'h'mm", java.util.Locale.US).format(java.util.Date()) +

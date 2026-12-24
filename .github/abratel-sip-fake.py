@@ -24,7 +24,7 @@ HTTP:
   GET  /app/sp/<64 hex>   XML de ativacao como o do portal (auth_info_0 com ha1 + proxy_0); 3 entregas, depois 410;
                            token desconhecido: 410
   GET  /senha?usuario=928_app&v=...   senha que o REGISTER passa a exigir
-  GET  /desligar          o servidor desliga (BYE) as chamadas em curso
+  GET  /desligar          o servidor desliga (BYE) as chamadas em curso (?destino=4006: so essa)
   GET  /audio             JSON por chamada: destino, modo, Hz do tom recebido (pelo periodo), pacotes
   GET  /estado            JSON: registros aceitos / recusados, chamadas, direcoes vistas nos re-INVITE
   POST /app/suporte?atraso=<s>   recebe o formulario de Suporte (nunca o portal de verdade) e lista os anexos
@@ -188,10 +188,13 @@ def resumo(call_id):
 encerradas = []
 
 
-def desligar_todas():
-    """O servidor desliga (BYE) todas as chamadas em curso: o teste nao depende de tocar na tela da chamada."""
+def desligar_todas(destino=None):
+    """O servidor desliga (BYE) todas as chamadas em curso (ou so a do destino dado): o teste nao depende de tocar na
+    tela da chamada."""
     n = 0
     for st in list(estado.values()):
+        if destino and st["destino"] != destino:
+            continue
         para = st["para"] if "tag=" in st["para"] else st["para"] + ";tag=abratelci"
         msg = "\r\n".join([
             "BYE %s SIP/2.0" % st["contato"],
@@ -448,7 +451,7 @@ class Portal(http.server.BaseHTTPRequestHandler):
             registra("SENHA do usuario %s trocada no servidor (o REGISTER passa a exigir a nova)" % q.get("usuario", "928_app"))
             return self._fim(200, "ok", "text/plain")
         if u.path == "/desligar":
-            return self._fim(200, str(desligar_todas()), "text/plain")
+            return self._fim(200, str(desligar_todas(q.get("destino"))), "text/plain")
         if u.path == "/audio":
             vivas = [{"destino": st["destino"], "modo": st["modo"], "hzp": tom_hz_periodo(st), "pcmu": st["audio"].get(0, 0),
                       "pacotes": sum(st["audio"].values())} for st in list(estado.values())]

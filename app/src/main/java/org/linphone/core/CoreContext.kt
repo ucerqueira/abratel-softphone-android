@@ -387,6 +387,10 @@ class CoreContext
                 AudioUtils.abratelSyncConferenceOutput(call, "call running in conference")
                 // (the sound card of the conference may be opened a moment after the call is running)
                 postOnCoreThreadDelayed({ AudioUtils.abratelSyncConferenceOutput(null, "after merge") }, 1500)
+                // Abratel 70: the conference is recorded by its own recorder (all voices)
+                org.linphone.abratel.AbratelConferenceRecorder.onCallRunningInConference(call)
+            } else if (currentState == Call.State.StreamsRunning) {
+                org.linphone.abratel.AbratelConferenceRecorder.onCallRunningAlone(core, call)
             }
             android.util.Log.i(ABRATEL_LOGCAT_TAG, "call state [$currentState] calls [${core.callsNb}] conference [${call.conference != null}]")
             when (currentState) {
@@ -470,7 +474,8 @@ class CoreContext
                 Call.State.StreamsRunning -> {
                     if (previousCallState == Call.State.Connected) {
                         if (corePreferences.automaticallyStartCallRecording && !call.params.isRecording) {
-                            if (call.conference == null) { // TODO: FIXME: Conference recordings are currently disabled
+                            // Abratel 70: a call of a conference is recorded by AbratelConferenceRecorder (above)
+                            if (call.conference == null) {
                                 Log.i("$TAG Auto record calls is enabled, starting it now")
                                 call.startRecording()
                             }
@@ -503,6 +508,12 @@ class CoreContext
             previousCallState = currentState
         }
 
+        // Abratel 70: the recording of a conference is closed when the conference ends
+        @WorkerThread
+        override fun onConferenceStateChanged(core: Core, conference: org.linphone.core.Conference, state: org.linphone.core.Conference.State?) {
+            org.linphone.abratel.AbratelConferenceRecorder.onConferenceStateChanged(conference, state)
+        }
+
         @WorkerThread
         override fun onTransferStateChanged(core: Core, transfered: Call, state: Call.State) {
             Log.i(
@@ -529,6 +540,7 @@ class CoreContext
         @WorkerThread
         override fun onLastCallEnded(core: Core) {
             Log.i("$TAG Last call ended")
+            org.linphone.abratel.AbratelConferenceRecorder.onLastCallEnded()
             val currentCamera = core.videoDevice
             if (currentCamera != "FrontFacingCamera") {
                 val frontFacing = core.videoDevicesList.find { it == "FrontFacingCamera" }

@@ -98,6 +98,25 @@ class AbratelDialerFragment : AbstractMainFragment() {
         number.setSelection(number.text?.length ?: 0)
     }
 
+    // Abratel 70: small icon before the suggestion: clock = call history, person = contact
+    private fun abratelSetMatchIcon(view: android.widget.TextView, fromHistory: Boolean) {
+        val size = (18 * resources.displayMetrics.density).toInt()
+        val icon = androidx.core.content.ContextCompat.getDrawable(
+            requireContext(),
+            if (fromHistory) R.drawable.clock else R.drawable.user_circle
+        )?.mutate()
+        icon?.setTint(view.currentTextColor)
+        icon?.setBounds(0, 0, size, size)
+        view.compoundDrawablePadding = (6 * resources.displayMetrics.density).toInt()
+        view.setCompoundDrawablesRelative(icon, null, null, null)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Abratel 70: the call history is read into memory each time the Dial tab shows up
+        dialerViewModel.abratelLoadHistory()
+    }
+
     override fun onSlidingPaneClosed() { }
 
     override fun onCreateView(
@@ -136,40 +155,63 @@ class AbratelDialerFragment : AbstractMainFragment() {
             abratelSetLettersMode(!abratelLettersMode)
         }
 
-        // Abratel: contacts matching what was typed; tap = put the contact's number in the field (a list when several)
+        // Abratel: suggestions for what was typed. Abratel 70: the call history first (clock icon), the contacts
+        // below; tap = put the number in the field (a list when several)
         val matchView = binding.numpad.abratelDialerMatch
-        dialerViewModel.abratelMatches.observe(viewLifecycleOwner) { matches ->
+        fun render() {
+            val matches = dialerViewModel.abratelMatches.value
+            val pending = dialerViewModel.abratelContactsPending.value == true
             when {
-                matches == null -> {
+                matches == null || (matches.isEmpty() && pending) -> {
                     matchView.visibility = View.GONE
                 }
                 matches.isEmpty() -> {
                     matchView.text = getString(R.string.abratel_dialer_no_contact_found)
+                    matchView.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
+                    matchView.contentDescription = null
                     matchView.alpha = 0.6f
                     matchView.visibility = View.VISIBLE
                 }
                 else -> {
                     val first = matches[0]
-                    val label = "${first.name} · ${first.number}"
                     matchView.text = if (matches.size > 1) {
-                        getString(R.string.abratel_dialer_more_matches, label, matches.size - 1)
+                        getString(R.string.abratel_dialer_more_matches, first.label, matches.size - 1)
                     } else {
-                        label
+                        first.label
                     }
+                    abratelSetMatchIcon(matchView, first.fromHistory)
+                    matchView.contentDescription = getString(
+                        if (first.fromHistory) R.string.abratel_dialer_match_from_history else R.string.abratel_dialer_match_from_contacts,
+                        matchView.text
+                    )
                     matchView.alpha = 1f
                     matchView.visibility = View.VISIBLE
                 }
             }
         }
+        dialerViewModel.abratelMatches.observe(viewLifecycleOwner) { render() }
+        dialerViewModel.abratelContactsPending.observe(viewLifecycleOwner) { render() }
         matchView.setOnClickListener {
             val matches = dialerViewModel.abratelMatches.value.orEmpty()
             if (matches.size == 1) {
                 abratelPickMatch(matches[0])
             } else if (matches.size > 1) {
                 val popup = PopupMenu(requireContext(), matchView)
+                val tint = matchView.currentTextColor
                 matches.forEachIndexed { index, match ->
-                    popup.menu.add(0, index, index, "${match.name} · ${match.number}")
+                    val item = popup.menu.add(0, index, index, match.label)
+                    val icon = androidx.core.content.ContextCompat.getDrawable(
+                        requireContext(),
+                        if (match.fromHistory) R.drawable.clock else R.drawable.user_circle
+                    )?.mutate()
+                    icon?.setTint(tint)
+                    item.icon = icon
+                    item.contentDescription = getString(
+                        if (match.fromHistory) R.string.abratel_dialer_match_from_history else R.string.abratel_dialer_match_from_contacts,
+                        match.label
+                    )
                 }
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) popup.setForceShowIcon(true)
                 popup.setOnMenuItemClickListener { item ->
                     matches.getOrNull(item.itemId)?.let { abratelPickMatch(it) }
                     true

@@ -6,6 +6,7 @@
 # não continuar no viva-voz ao entrar a terceira ponta, o botão Conferência da tela da conferência não juntar a
 # terceira ponta, e os caminhos "ninguém atende" / "desistiu" não voltarem à primeira chamada. O resto são avisos.
 echo "== build 69"
+. .github/abratel-emulador-70.sh
 FALHOU_69=0
 erro69() { echo "::error::build 69: $1"; FALHOU_69=1; }
 SDK_NOVO=1; case "${ABRATEL_SDK_TAG:-}" in *abratel2|*abratel3) SDK_NOVO=0;; esac
@@ -189,6 +190,8 @@ if conferencia68; then
         esac
         foto tela115-conferencia-tres.png
         echo "== áudio no servidor de teste"; portal68 /audio; echo
+        # Build 70: gravação da conferência (três pontas no ar) pelo botão Record
+        grava_conferencia70
       else
         estados69 20; foto tela115-terceira-falhou.png
         erro69 "o botão Conference da tela da conferência não juntou a terceira ponta"
@@ -229,4 +232,6 @@ if toca "Recordings"; then
   textos_da_tela tela118-ui.xml | grep -i "4910\|00:1" | head -4
   toca "Dial" || true
 fi
+# Build 70: sugestões do Discar (histórico primeiro, contatos depois)
+sugestoes70
 [ "$FALHOU_69" = 0 ] && echo "BUILD 69: todas as checagens obrigatórias passaram" || echo "::error::build 69: houve checagem obrigatória reprovada"

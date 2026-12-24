@@ -177,6 +177,7 @@ jobs:
             logcat*.txt
             sip-teste*.log
             gravacao*.wav
+            sugestoes70.txt
             sdk-log*.txt
             reenviar-mock.log
             tela*.png
