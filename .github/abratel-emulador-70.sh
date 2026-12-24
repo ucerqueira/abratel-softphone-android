@@ -10,7 +10,13 @@
 #  - Discar: com um dígito não aparecer a sugestão do histórico, na lista um contato vir antes de uma linha do
 #    histórico, ou o mesmo número aparecer duas vezes.
 # O microfone do emulador é silêncio: a NOSSA voz na gravação não pode ser medida aqui.
-FALHOU_70=0
+: "${FALHOU_70:=0}"   # (este arquivo é incluído duas vezes: antes do teste do build 63 e no do 69)
+limpa_log70() { adb logcat -d >> logcat-70.txt 2>/dev/null; adb logcat -c; }
+espera_log70() {
+  local i
+  for i in $(seq 1 "$2"); do adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -q "$1" && return 0; sleep 1; done
+  return 1
+}
 erro70() { echo "::error::build 70: $1"; FALHOU_70=1; }
 REC_CONF70="625 894"   # Record na tela da conferência (painel aberto, 2ª fileira, 3ª coluna; medido na tela114 do 69)
 valor70() { echo "$1" | tr ' ' '\n' | sed -n "s/^$2=//p" | head -1; }
@@ -175,13 +181,22 @@ sugestoes70() {
   else
     erro70 "Discar: com um dígito não apareceu a sugestão do histórico"
   fi
+
+}
+
+# ------------------------------------------------------------------------------------------------------------
+# Discar com histórico E agenda (chamado no teste do build 63: conta fictícia, contatos da empresa de teste Ana 1001,
+# Bruno 1002, Financeiro 1004, Recepção 1005, Diego 1006 e chamadas feitas para 1001, 1004 e 1005).
+sugestoes70_agenda() {
+  echo "== build 70: sugestões do Discar com histórico e agenda (sem repetir número)"
+  local i
   # b) "10": histórico (1001...) primeiro, contatos da empresa (1001 Ana, 1002...) depois, sem repetir o 1001
   reabre
   toca "Dial" >/dev/null 2>&1 || true
   sleep 2
-  limpa_log68
+  limpa_log70
   toca "1" >/dev/null; toca "0" >/dev/null
-  espera_log68 "dialer suggestions: stage \[contacts\]" 8 || true
+  espera_log70 "dialer suggestions: stage \[contacts\]" 8 || true
   sleep 1
   foto tela141-discar-sugestoes.png
   textos_da_tela tela141-ui.xml >/dev/null
@@ -228,8 +243,10 @@ PY
         *) echo "SUGESTÕES 70: na lista, as $NH linha(s) do histórico vêm antes do(s) $NC contato(s)";;
       esac
       [ "${REP:-1}" = 0 ] && echo "SUGESTÕES 70: nenhum número repetido na lista" || erro70 "Discar: número repetido na lista de sugestões ($REP)"
-      [ "${NC:-0}" -ge 1 ] || echo "::warning::a lista não trouxe contatos da agenda para '10' (junção histórico + agenda não conferida nesta rodada)"
-      [ "$(valor70 "$L" com_nome)" -ge 1 ] 2>/dev/null && echo "SUGESTÕES 70: a linha do histórico mostra o nome do contato da agenda" || echo "::warning::nenhuma linha do histórico com nome de contato (o app não tem o contato do ramal 1001?)"
+      [ "${NC:-0}" -ge 1 ] || erro70 "Discar: a lista não trouxe os contatos da agenda para '10' (só o histórico)"
+      [ "$(valor70 "$L" com_nome)" -ge 1 ] 2>/dev/null && echo "SUGESTÕES 70: a linha do histórico mostra o nome do contato da agenda" || erro70 "Discar: a linha do histórico não mostra o nome do contato da agenda"
+      local TIRADOS; TIRADOS=$(adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "duplicates removed \[[0-9]*\]" | tail -1 | grep -o "[0-9]*")
+      [ "${TIRADOS:-0}" -ge 1 ] && echo "SUGESTÕES 70: $TIRADOS contato(s) que já estavam no histórico não foram repetidos" || erro70 "Discar: nenhum contato repetido foi tirado (esperado: os ramais do histórico que também estão na agenda)"
     else
       erro70 "Discar: a lista de sugestões não pôde ser lida ou não tem linha do histórico ($L)"
     fi

@@ -399,6 +399,9 @@ if achados:
     no_app "MainActivity" || reabre
     toca "History" && foto tela44-historico-cores.png
     textos_da_tela tela44-ui.xml >/dev/null
+    # Build 70: sugestões do Discar (histórico primeiro, agenda depois, sem repetir número)
+    . .github/abratel-emulador-70.sh
+    sugestoes70_agenda
     toca "Dial"
     # Menu lateral: Reconectar ramal no alto, Gravações e Suporte (sem Ajuda)
     abre_menu_lateral && foto tela45-menu-lateral-63.png
