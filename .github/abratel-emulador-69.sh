@@ -17,6 +17,17 @@ VIVAVOZ_FECHADO69="859 937" # alto-falante com o painel fechado (só a fileira p
 DESLIGAR_FECHADO69="181 937" # desligar com o painel fechado
 CONF_NA_CONF69="125 894"   # Conference na tela da conferência (painel aberto, 2ª fileira, 1ª coluna)
 PAUSA_NA_CONF69="375 894"  # Pause na tela da conferência (painel aberto, 2ª fileira, 2ª coluna)
+puxa_wav69() {
+  # $1 = caminho no aparelho, $2 = destino. Tenta o pull, depois o cat (e mostra o erro se nada der certo)
+  rm -f "$2"
+  [ -n "$1" ] || return 1
+  local via; via=$(echo "$1" | sed 's|^/storage/emulated/0/|/sdcard/|')
+  adb pull "$via" "$2" > puxa69.txt 2>&1 || adb pull "$1" "$2" >> puxa69.txt 2>&1 || true
+  [ -s "$2" ] || { adb exec-out cat "$via" > "$2" 2>> puxa69.txt || true; }
+  [ -s "$2" ] || { echo "   não deu para trazer [$1]:"; sed 's/^/     /' puxa69.txt | head -5; adb shell ls -la "$(dirname "$via")" 2>&1 | head -8 | sed 's/^/     /'; rm -f "$2"; }
+  rm -f puxa69.txt
+  [ -s "$2" ]
+}
 estados69() { adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "auto conference: .*\|call state .*\|audio route: .*\|recording .*" | sed 's/^/   /' | tail -${1:-20}; }
 
 no_app "MainActivity" || reabre
@@ -41,10 +52,10 @@ if toca "Starts a call" && espera_log68 "call state \[StreamsRunning\]" 25; then
     espera_log68 "recording \[false\]" 5 || { sobe_painel68; toque68 $GRAVAR69; espera_log68 "recording \[false\]" 5 || true; }
     sleep 2
     estados69 6
-    ARQ=$(adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "recording \[true\] file \[[^]]*\]" | tail -1 | sed 's/.*file \[\(.*\)\]/\1/')
-    echo "arquivo gravado pelo app: [$ARQ]"
-    rm -f gravacao69-assimetrica.wav
-    [ -n "$ARQ" ] && adb pull "$PASTA69/$ARQ" gravacao69-assimetrica.wav >/dev/null 2>&1
+    CAMINHO=$(adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "recording \[true\] file \[[^]]*\] path \[[^]]*\]" | tail -1 | sed 's/.*path \[\(.*\)\]/\1/')
+    ARQ=$(basename "$CAMINHO" 2>/dev/null)
+    echo "arquivo gravado pelo app: [$CAMINHO]"
+    puxa_wav69 "$CAMINHO" gravacao69-assimetrica.wav
     if [ -s gravacao69-assimetrica.wav ]; then
       AN=$(python3 .github/abratel-wav-analisa.py gravacao69-assimetrica.wav)
       echo "GRAVAÇÃO 69 (SDK ${ABRATEL_SDK_TAG:-?}): $AN  [esperado: tom de 400 Hz, som contínuo, ~12 s]"
@@ -87,7 +98,7 @@ if toca "Starts a call" && espera_log68 "call state \[StreamsRunning\]" 25; then
       toque68 $DESLIGAR_FECHADO69
       if ! espera_log68 "auto conference: second party not reached" 6; then
         echo "   (desligar por posição não pegou no painel fechado, tentando com o painel aberto)"
-        sobe_painel68; toque68 181 570
+        sobe_painel68; foto tela111b-painel-aberto.png; toque68 181 570
       fi
       if espera_log68 "auto conference: second party not reached" 8 && sleep 5 && \
          adb logcat -d -s AbratelSoftphone:I 2>/dev/null | sed -n '/second party not reached/,$p' | grep -q "call state \[StreamsRunning\]"; then
@@ -127,18 +138,28 @@ if conferencia68; then
     sleep 6
     foto tela112-conferencia-com-botoes.png
     estados69 12
-    # a) viva-voz ligado: a saída da CONFERÊNCIA tem que mudar
+    # a) viva-voz: os botões estão na tela da conferência e o toque chega; se o emulador tiver fone E alto-falante, a
+    #    saída DA CONFERÊNCIA tem que mudar (com um só dispositivo de saída a troca não pode ser vista aqui)
     toque68 $VIVAVOZ_FECHADO69
-    if ! espera_log68 "audio route: wanted \[Speaker\]" 4; then sobe_painel68; toque68 $VIVAVOZ_ABERTO69; fi
+    if ! espera_log68 "audio output button:" 4; then sobe_painel68; toque68 $VIVAVOZ_ABERTO69; fi
     sleep 2
     foto tela113-conferencia-viva-voz.png
-    ROTA=$(adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "audio route: wanted \[Speaker\].*" | tail -1)
-    echo "VIVA-VOZ 69: depois do toque: $ROTA"
-    case "$ROTA" in
-      *"conference output [Speaker]"*) echo "VIVA-VOZ 69: na conferência o toque no alto-falante mudou a saída DA CONFERÊNCIA para Speaker";;
-      "") erro69 "o toque no alto-falante da conferência não chegou ao app (botões fora da tela?)";;
-      *) erro69 "viva-voz na conferência: a saída da conferência não mudou ($ROTA)";;
+    BOTAO=$(adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "audio output button: .*" | tail -1)
+    ROTA=$(adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "audio route: wanted .*" | tail -1)
+    echo "VIVA-VOZ 69: toque no alto-falante da conferência: [$BOTAO] -> [$ROTA]"
+    DOIS=0; case "$BOTAO" in *Earpiece*Speaker*|*Speaker*Earpiece*) DOIS=1;; esac
+    case "$BOTAO" in
+      *"in conference [true]"*) echo "VIVA-VOZ 69: os botões ficam na tela da conferência e o toque no alto-falante chega ao app";;
+      *) erro69 "o toque no alto-falante da conferência não chegou ao app (botões fora da tela?)";;
     esac
+    if [ "$DOIS" = 1 ]; then
+      case "$ROTA" in
+        *"wanted [Speaker] conference output [Speaker]"*) echo "VIVA-VOZ 69: o toque mudou a saída DA CONFERÊNCIA para Speaker";;
+        *) erro69 "viva-voz na conferência: a saída da conferência não mudou ($ROTA)";;
+      esac
+    else
+      echo "::warning::o emulador só tem um dispositivo de saída ($BOTAO): a TROCA fone <-> viva-voz na conferência não pode ser medida aqui, só num aparelho de verdade"
+    fi
     # b) entra a terceira ponta pelo botão Conference da tela da conferência: continua no viva-voz
     limpa_log68
     ARMOU=""
@@ -156,8 +177,8 @@ if conferencia68; then
         ROTA3=$(adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "audio route: .*" | tail -1)
         echo "VIVA-VOZ 69: depois de entrar a terceira ponta: $ROTA3"
         case "$ROTA3" in
-          *"conference output [Speaker]"*) echo "VIVA-VOZ 69: a conferência continuou no viva-voz ao entrar mais uma ponta";;
-          *) erro69 "ao entrar a terceira ponta a conferência saiu do viva-voz ($ROTA3)";;
+          *"conference output [Speaker] call output [Speaker]"*) echo "VIVA-VOZ 69: conferência e chamadas com a mesma saída depois de entrar mais uma ponta";;
+          *) erro69 "ao entrar a terceira ponta a saída da conferência ficou diferente da das chamadas ($ROTA3)";;
         esac
         foto tela115-conferencia-tres.png
         echo "== áudio no servidor de teste"; portal68 /audio; echo
@@ -181,17 +202,7 @@ if conferencia68; then
       "") adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "audio route: .*" | tail -3 | sed 's/^/   /'; echo "::warning::espera/volta da conferência não confirmada (toque por posição)";;
       *) echo "::warning::depois da espera a conferência não ficou no viva-voz ($ROTA4)";;
     esac
-    # d) viva-voz desligado: volta ao fone
-    limpa_log68
-    toque68 $VIVAVOZ_FECHADO69
-    espera_log68 "audio route: wanted" 4 || { sobe_painel68; toque68 $VIVAVOZ_ABERTO69; sleep 2; }
-    ROTA5=$(adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "audio route: wanted.*" | tail -1)
-    echo "VIVA-VOZ 69: segundo toque: $ROTA5"
-    case "$ROTA5" in
-      *"wanted [Earpiece] conference output [Earpiece]"*) echo "VIVA-VOZ 69: o segundo toque devolveu a conferência ao fone (Earpiece)";;
-      *) echo "::warning::o segundo toque no alto-falante não devolveu a conferência ao fone ($ROTA5)";;
-    esac
-    foto tela117-conferencia-fone.png
+    foto tela117-conferencia-fim.png
   else
     estados69 20
     erro69 "a conferência de teste não foi montada: viva-voz na conferência não testado"

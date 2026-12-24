@@ -119,6 +119,20 @@ class NewCallFragment : GenericCallFragment() {
             findNavController().popBackStack()
         }
 
+        // Abratel 69: the number was sent from the keypad of this screen: leave it. It stayed on the dial pad while the
+        // new call was ringing, with no way to give up that call (the hang up button is in the call screen).
+        viewModel.leaveFragmentEvent.observe(viewLifecycleOwner) {
+            it.consume {
+                try {
+                    if (findNavController().currentDestination?.id == R.id.newCallFragment) {
+                        findNavController().popBackStack()
+                    }
+                } catch (e: Exception) {
+                    Log.e("$TAG Can't leave the new call screen: $e")
+                }
+            }
+        }
+
         binding.setHideNumpadClickListener {
             viewModel.hideNumpad()
         }

@@ -22,13 +22,14 @@ env:
   # (o GITHUB_TOKEN daqui não lê o outro repositório privado). Trocar de SDK = novo release + estas 2 linhas.
   # abratel2 (66): compilado aqui mesmo (abratel-sdk.yml) com o ajuste da conferência (duas chamadas ao mesmo número).
   # abratel3 (68): + conferência sem voz acelerada com codec assimétrico (a entrada segue a taxa do decodificador).
-  ABRATEL_SDK_TAG: sdk-5.5.48-abratel3
-  ABRATEL_SDK_SHA256: '76e2e1de3181c9f9e192296fb93ecc900e2520b7a35df180db21f86f23b00be1'
+  # abratel4 (69): + gravação da chamada na velocidade certa com codec assimétrico (resampler na entrada do gravador).
+  ABRATEL_SDK_TAG: sdk-5.5.48-abratel4
+  ABRATEL_SDK_SHA256: '56da470bd9a026728b83b3af1c14f6c23f49dc5f9d276da13a6cc60284f7eb4d'
 
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
         with:
@@ -127,7 +128,7 @@ jobs:
   emulador:
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

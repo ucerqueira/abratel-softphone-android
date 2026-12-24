@@ -821,13 +821,38 @@ sleep 10
 
 # ---------------------------------------------------------------------------------------------------------
 # Build 69: atualização 68 -> 69 com "Record all calls" LIGADO pelo usuário no 68: o 69 não pode desligar de novo
-# (o desligamento automático é uma vez só). Usa o APK de teste do 68 (artefato do run do 68), se o workflow o trouxe.
+# (o desligamento automático é uma vez só). E a mesma chamada gravada nos dois (codec assimétrico: o app manda Opus,
+# o servidor de teste manda PCMU com um tom de 400 Hz): ANTES (68, SDK abratel3) x DEPOIS (este build).
+# Usa o APK de teste do 68 (artefato do run do 68), se o workflow o trouxe. Servidor SIP + portal de mentira do runner.
 APK68=apk68/abratel-softphone-teste-x86_64.apk
-if [ -f "$APK68" ] && type toca_id >/dev/null 2>&1; then
-  echo "== build 69: atualização 68 -> 69 (gravação automática escolhida pelo usuário)"
+if [ -f "$APK68" ] && type toca_id >/dev/null 2>&1 && type puxa_wav69 >/dev/null 2>&1; then
+  echo "== build 69: atualização 68 -> 69 (gravação automática escolhida pelo usuário) e gravação antes x depois"
   adb logcat -d > logcat-antes-da-atualizacao.txt; adb logcat -c
-  python3 -m http.server 8765 --bind 0.0.0.0 --directory "$RUNNER_TEMP/abratel-conta" >/dev/null 2>&1 &
-  SERV69=$!
+  python3 .github/abratel-sip-fake.py 5070 8770 sip-teste-69-atualizacao.log 10.0.2.2 > /dev/null 2>&1 &
+  FAKE69=$!
+  sleep 2
+  TU=$(printf 'd%.0s' $(seq 1 64))
+  curl -s -m 10 "http://127.0.0.1:8770/senha?v=SenhaAtualizacao69" >/dev/null
+  curl -s -m 10 "http://127.0.0.1:8770/token?t=$TU&senha=SenhaAtualizacao69&nome=928" >/dev/null
+  chamada_gravada69() {
+    # $1 = arquivo de destino. Liga para 4910 com a gravação automática ligada, 14 s, o servidor desliga; traz o WAV
+    adb logcat -d >> logcat-69-atualizacao.txt 2>/dev/null; adb logcat -c
+    no_app "MainActivity" || reabre
+    toca "Dial" >/dev/null 2>&1 || true
+    for d in 4 9 1 0; do toca "$d" >/dev/null; done
+    toca "Starts a call" >/dev/null || return 1
+    local i ok=""
+    for i in $(seq 1 25); do adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -q "call state \[StreamsRunning\]" && { ok=1; break; }; sleep 1; done
+    [ -n "$ok" ] || return 1
+    sleep 14
+    curl -s -m 10 "http://127.0.0.1:8770/desligar" >/dev/null
+    sleep 5
+    adb shell input keyevent KEYCODE_WAKEUP; sleep 1
+    local nome; nome=$(adb shell ls -t /sdcard/Android/data/$PKG/files/Recordings 2>/dev/null | tr -d '\r' | grep "_4910" | head -1)
+    echo "   gravação mais nova no aparelho: [$nome]"
+    [ -n "$nome" ] || return 1
+    puxa_wav69 "/sdcard/Android/data/$PKG/files/Recordings/$nome" "$1"
+  }
   adb uninstall $PKG >/dev/null 2>&1
   adb install "$APK68" >/dev/null 2>&1 || echo "::warning::o APK do 68 não instalou"
   for p in RECORD_AUDIO CAMERA READ_CONTACTS POST_NOTIFICATIONS READ_PHONE_STATE READ_PHONE_NUMBERS CALL_PHONE ANSWER_PHONE_CALLS BLUETOOTH_CONNECT; do
@@ -837,8 +862,9 @@ if [ -f "$APK68" ] && type toca_id >/dev/null 2>&1; then
   adb shell dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1 || true
   adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
   sleep 20
-  adb shell am start -W -a android.intent.action.VIEW -d "linphone-config:http://10.0.2.2:8765/conta.xml" -p $PKG >/dev/null 2>&1 || true
-  for i in $(seq 1 20); do sleep 2; adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -q "provisioning state" && break; done
+  adb shell am start -W -a android.intent.action.VIEW -d "linphone-config:http://10.0.2.2:8770/app/sp/$TU" -p $PKG >/dev/null 2>&1 || true
+  for i in $(seq 1 30); do sleep 2; adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -q "ms registered" && break; done
+  adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "activation +.*" | tail -3 | sed 's/^/   /'
   sleep 4
   reabre
   V68=$(adb shell dumpsys package $PKG | grep -o "versionName=[0-9]*" | head -1)
@@ -856,7 +882,14 @@ if [ -f "$APK68" ] && type toca_id >/dev/null 2>&1; then
   reabre
   R68=$(adb logcat -d -s AbratelSoftphone:I 2>/dev/null | grep -o "auto record \[[a-z]*\]" | tail -1)
   echo "no 68 ($V68), depois de o usuário ligar a opção (tocou: ${LIGOU:-não}) e reabrir: $R68"
-  adb logcat -c
+  AN68=""
+  if chamada_gravada69 gravacao68-antes.wav; then
+    AN68=$(python3 .github/abratel-wav-analisa.py gravacao68-antes.wav)
+    echo "GRAVAÇÃO ANTES (build 68, SDK sdk-5.5.48-abratel3): $AN68  [mandado pelo outro lado: tom de 400 Hz contínuo]"
+  else
+    echo "::warning::não deu para gravar a chamada no 68 (sem o número 'antes')"
+  fi
+  adb logcat -d >> logcat-69-atualizacao.txt 2>/dev/null; adb logcat -c
   adb install -r abratel-softphone-teste-x86_64.apk >/dev/null 2>&1 || echo "::warning::o APK do 69 não instalou por cima do 68"
   adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
   sleep 15
@@ -872,7 +905,25 @@ if [ -f "$APK68" ] && type toca_id >/dev/null 2>&1; then
       esac ;;
     *) echo "::warning::não deu para ligar a gravação automática no 68 pela tela (atualização 68 -> 69 não conferida)";;
   esac
-  kill $SERV69 2>/dev/null || true
+  if chamada_gravada69 gravacao69-depois.wav; then
+    AN69=$(python3 .github/abratel-wav-analisa.py gravacao69-depois.wav)
+    echo "GRAVAÇÃO DEPOIS (build 69, SDK ${ABRATEL_SDK_TAG:-?}): $AN69"
+    HZD=$(echo "$AN69" | sed -n 's/.* hz=\([0-9]*\).*/\1/p'); SOMD=$(echo "$AN69" | sed -n 's/.* som=\([0-9]*\).*/\1/p')
+    if [ -n "$HZD" ] && [ "$HZD" -ge 380 ] && [ "$HZD" -le 420 ] && [ "${SOMD:-0}" -ge 80 ]; then
+      echo "GRAVAÇÃO 69 (gravação automática, depois da atualização): o outro lado gravado em ${HZD} Hz, som em ${SOMD}% do tempo"
+    else
+      case "${ABRATEL_SDK_TAG:-}" in
+        *abratel2|*abratel3) echo "::warning::gravação com o SDK antigo neste build: ${HZD:-?} Hz, som em ${SOMD:-?}%";;
+        *) echo "::error::build 69: gravação automática com codec assimétrico: ${HZD:-?} Hz (esperado ~400), som em ${SOMD:-?}% do tempo"; FALHOU_69=1;;
+      esac
+    fi
+    echo "GRAVAÇÃO antes x depois:  68 -> [$AN68]   69 -> [$AN69]"
+  else
+    echo "::warning::não deu para gravar a chamada no 69 depois da atualização"
+  fi
+  grep -h "INVITE\|ATENDIDA\|RESUMO\|REGISTER de" sip-teste-69-atualizacao.log 2>/dev/null | tail -8
+  kill $FAKE69 2>/dev/null || true
+  reabre
 else
   echo "::warning::APK de teste do 68 não disponível: atualização 68 -> 69 não testada"
 fi

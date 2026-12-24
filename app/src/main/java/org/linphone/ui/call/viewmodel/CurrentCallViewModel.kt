@@ -872,7 +872,7 @@ class CurrentCallViewModel
                 // Abratel 69: used by the emulator test (never the path, only the file name)
                 android.util.Log.i(
                     "AbratelSoftphone",
-                    "recording [$recording] file [${currentCall.params.recordFile.orEmpty().substringAfterLast('/')}]"
+                    "recording [$recording] file [${currentCall.params.recordFile.orEmpty().substringAfterLast('/')}] path [${currentCall.params.recordFile.orEmpty()}]"
                 )
                 isRecording.postValue(recording)
                 if (recording) {
